@@ -24,6 +24,7 @@ module Algebra.Ordered.Construction.Covered
   -- P is a presheaf on ∫S ? the category of elements of S? no?
   --   P is a functor ∫S → PSh(|C|)
   -- why discrete?
+
   where
 
 -- Example:
@@ -121,3 +122,49 @@ module StrongDay
 
   ∙-strong : ∀ {F G} → F ∙ 𝐂 G ≤ 𝐂 (F ∙ G)
   ∙-strong .*≤* {x} (y , z , x≤y∙z , y∈F , z∈𝐂G) = ∙-strength x≤y∙z y∈F z∈𝐂G
+
+module UnaryDistributivity
+  (R : Carrier → Carrier → Set (c ⊔ ℓ₂))
+  (≤-R : ∀ {x y z} → x ≤ᶜ y → R y z → R x z)
+
+  -- Hopefully these are a consequence of distributivity of ∨ and the modality?
+  --
+  -- They also look appealingly similar to the ones above for Day monoids!
+  (S-R : ∀ {x z} → R x z → S z → S x)
+  (P-R : ∀ {x y z c} (r : R x z) → P x (S-R r c) y →
+         Σ[ y' ∈ Carrier ] (P z c y' × R y y'))
+  where
+
+  open RelationalModality R ≤-R using (◯; ◯-mono)
+
+  --   𝐂 (◯ (𝐂 (ϕ ∨ ψ)))
+  -- ≤ 𝐂 (𝐂 (◯ (ϕ ∨ ψ)))     { distributive law? }
+  -- ≤ 𝐂 (◯ (ϕ ∨ ψ))
+  -- ≤ 𝐂 (◯ ϕ ∨ ◯ ψ)
+
+  -- Having a distributive law means that both ∨ and ⊥ axioms are
+  -- present? What if we only want one? could there be several closure
+  -- ops? or ◯ (𝐂 ϕ) ≤ ◯ ϕ ???
+
+  -- S Γ = Σ[ ϕ , ψ ] (Γ ⊢ ϕ ∨ ψ)
+
+  -- R Γ Δ = Σ[ ϕ ] (Γ ⊢ ◇ ϕ × ε -, ϕ ≤ Δ)
+
+  -- Then, we have Γ ⊢ ◇ ϕ and ε -, ϕ ≤ Δ and Δ ⊢ χ₁ ∨ χ₂
+  --
+  -- we need Γ ⊢ ◇ (χ₁ ∨ χ₂), from monotonicity:
+  --    Γ ⊢ ◇ ϕ    ε -, ϕ ⊢ χ₁ ∨ χ₂
+  -- --------------------------------
+  --        Γ ⊢ ◇ (χ₁ ∨ Χ₂)
+  --
+  -- But this is now neutral? Maybe the rules need changing?
+
+  distribute-helper : ∀ F x z → R x z → Complete F z → Complete (◯ F) x
+  distribute-helper F x z Rxz (leaf Fz) = leaf (z , Rxz , Fz)
+  distribute-helper F x z Rxz (split c f) =
+    split (S-R Rxz c) λ y p →
+    let y' , p' , r' = P-R Rxz p in
+    distribute-helper F y y' r' (f y' p')
+
+  distribute : ∀ F → ◯ (𝐂 F) ≤ 𝐂 (◯ F)
+  distribute F .*≤* {x} (z , Rxz , z∈CF) = distribute-helper F x z Rxz z∈CF
