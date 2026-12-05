@@ -52,6 +52,8 @@ module _ {c} {ℓ₁} {ℓ₂} (F : LLFrame c ℓ₁ ℓ₂) where
   open import Algebra.Ordered.Construction.DoubleNegation D.residuatedCommutativePomonoid D.ε
     renaming (η to η¬¬)
 
+  module La = lattice ∧-isMeetSemilattice
+
   model : LLModel Atom (suc (c ⊔ ℓ₂)) (c ⊔ ℓ₂) (c ⊔ ℓ₂)
   model .LLModel.Carrier = Elt
   model .LLModel._≈_ = _≃_
@@ -62,3 +64,5 @@ module _ {c} {ℓ₁} {ℓ₂} (F : LLFrame c ℓ₁ ℓ₂) where
   model .LLModel.isStarAutonomous = isStarAutonomous
   model .LLModel.atom a = η¬¬ (η (F.atom a))
   model .LLModel.mix = mix (mk-≤ (λ {x} z → z) , mk-≤ (λ {x} z → z)) -- mix ε≈Pole
+  model .LLModel._∧_ = La._∧_
+  model. LLModel.∧-isMeet = La.∧-isMeetSemilattice

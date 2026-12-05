@@ -18,6 +18,8 @@ Fm⟦ `- a ⟧ = ¬ (atom a)
 Fm⟦ `I ⟧ = I
 Fm⟦ P `⊗ Q ⟧ = Fm⟦ P ⟧ ⊗ Fm⟦ Q ⟧
 Fm⟦ P `⅋ Q ⟧ = Fm⟦ P ⟧ ⅋ Fm⟦ Q ⟧
+Fm⟦ P `⊕ Q ⟧ = Fm⟦ P ⟧ ∨ Fm⟦ Q ⟧
+Fm⟦ P `& Q ⟧ = Fm⟦ P ⟧ ∧ Fm⟦ Q ⟧
 
 Sq⟦_⟧ : sequent → Carrier
 Sq⟦ ε ⟧ = ¬ I
@@ -62,3 +64,23 @@ Prf⟦ `⊗-rule {Γ} {Δ} {P} {Q} π₁ π₂ ⟧ = begin
     (Sq⟦ Γ ⟧ ⅋ Sq⟦ Δ ⟧) ⅋ (Fm⟦ P ⟧ ⊗ Fm⟦ Q ⟧)   ∎
   where open PosetReasoning poset
 Prf⟦ `⅋-rule π ⟧ = Prf⟦ π ⟧
+Prf⟦ `⊕-rule1 {Γ} {P} {Q} π ⟧ = begin
+    ℳ.I                     ≤⟨ Prf⟦ π ⟧ ⟩
+    Sq⟦ Γ ⟧ ⅋ Fm⟦ P ⟧       ≤⟨ ⅋-mono refl (x≤x∨y _ _) ⟩
+    Sq⟦ Γ ⟧ ⅋ Fm⟦ P `⊕ Q ⟧
+  ∎
+  where open PosetReasoning poset
+Prf⟦ `⊕-rule2 {Γ} {P} {Q} π ⟧ = begin
+    ℳ.I                     ≤⟨ Prf⟦ π ⟧ ⟩
+    Sq⟦ Γ ⟧ ⅋ Fm⟦ Q ⟧        ≤⟨ ⅋-mono refl (y≤x∨y _ _) ⟩
+    Sq⟦ Γ ⟧ ⅋ Fm⟦ P `⊕ Q ⟧
+  ∎
+  where open PosetReasoning poset
+Prf⟦ `&-rule {Γ} {P} {Q} π₁ π₂ ⟧ = begin
+    I
+  ≤⟨ ∧-greatest Prf⟦ π₁ ⟧ Prf⟦ π₂ ⟧ ⟩
+    Sq⟦ Γ , [ P ] ⟧ ∧ Sq⟦ Γ , [ Q ] ⟧
+  ≤⟨ ∧-⅋-distribʳ ⟩
+    Sq⟦ Γ , [ P `& Q ] ⟧
+  ∎
+  where open PosetReasoning poset

@@ -67,6 +67,29 @@ module _ where
     ∎)
     where open PosetReasoning L.≤-poset
 
+  project₁ : ∀ {P Q} → [ P `⊕ Q ] ≤ [ P ]
+  project₁ π = `struct (`⊕-rule1 (`struct π `swap)) `swap
+
+  project₂ : ∀ {P Q} → [ P `⊕ Q ] ≤ [ Q ]
+  project₂ π = `struct (`⊕-rule2 (`struct π `swap)) `swap
+
+  case-analysis : ∀ {P Q} → (η¬¬ (L.η [ P ] D.⊸ ⟘)) ℳ.∧ (η¬¬ (L.η [ Q ] D.⊸ ⟘))
+                            ⊑ η¬¬ (L.η [ P `& Q ] D.⊸ ⟘)
+  case-analysis .*⊑* .*≤* {Γ} (P-prf , Q-prf) {Δ} y .lower π =
+    `struct
+      (y (λ {Δ'} z → lift λ π' →
+            `struct
+              (`struct
+                (z .lower
+                  (`struct (`&-rule
+                    (`struct (`struct (`struct (P-prf (λ w → lift λ π'' → `struct (w (lift ≤-refl) .lower π'') (`inl `swap)) .lower π') `assoc) (`inr `swap)) `assoc⁻¹)
+                    (`struct (`struct (`struct (Q-prf (λ w → lift λ π'' → `struct (w (lift ≤-refl) .lower π'') (`inl `swap)) .lower π') `assoc) (`inr `swap)) `assoc⁻¹))
+                    `swap))
+                `assoc⁻¹)
+              (`inl `swap))
+         .lower π)
+      (`inl `swap)
+
   reifyFm : ∀ P → Fm⟦ P ⟧ ⊑ ¬ η¬¬ (L.η [ P ])
   reifyFm (`+ α) = begin
       Fm⟦ `+ α ⟧                   ≡⟨⟩
@@ -117,6 +140,32 @@ module _ where
       ¬ (η¬¬ (L.η ([ P ] , [ Q ])))
     ≤⟨ ¬-mono (η¬¬-mono (L.η-mono (λ {Δ} z → `struct (`⅋-rule (`struct z `swap)) `swap))) ⟩
       ¬ η¬¬ (L.η [ P `⅋ Q ])
+    ∎
+    where open PosetReasoning ⊑-poset
+  reifyFm (P `⊕ Q) = begin
+      Fm⟦ P `⊕ Q ⟧
+    ≡⟨⟩
+      Fm⟦ P ⟧ ℳ.∨ Fm⟦ Q ⟧
+    ≤⟨ ℳ.∨-mono (reifyFm P) (reifyFm Q) ⟩
+      (¬ η¬¬ (L.η [ P ])) ℳ.∨ (¬ η¬¬ (L.η [ Q ]))
+    ≤⟨ ¬-mono (ℳ.∧-mono (⊑-reflexive (≃-sym (¬-involutive _))) (⊑-reflexive (≃-sym (¬-involutive _)))) ⟩
+      ¬ ((η¬¬ (L.η [ P ])) ℳ.∧ (η¬¬ (L.η [ Q ])))
+    ≤⟨ ¬-mono (ℳ.∧-greatest (η¬¬-mono (L.η-mono project₁)) (η¬¬-mono (L.η-mono project₂))) ⟩
+      ¬ η¬¬ (L.η [ P `⊕ Q ])
+    ∎
+    where open PosetReasoning ⊑-poset
+  reifyFm (P `& Q) = begin
+      Fm⟦ P `& Q ⟧
+    ≡⟨⟩
+      Fm⟦ P ⟧ ℳ.∧ Fm⟦ Q ⟧
+    ≤⟨ ℳ.∧-mono (reifyFm P) (reifyFm Q) ⟩
+      (¬ η¬¬ (L.η [ P ])) ℳ.∧ (¬ η¬¬ (L.η [ Q ]))
+    ≤⟨ ℳ.∧-mono η-¬ η-¬ ⟩
+      (η¬¬ (L.η [ P ] D.⊸ ⟘)) ℳ.∧ (η¬¬ (L.η [ Q ] D.⊸ ⟘))
+    ≤⟨ case-analysis ⟩
+      η¬¬ (L.η [ P `& Q ] D.⊸ ⟘)
+    ≤⟨ η-¬⁻¹ ⟩
+      ¬ η¬¬ (L.η [ P `& Q ])
     ∎
     where open PosetReasoning ⊑-poset
 

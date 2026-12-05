@@ -8,9 +8,8 @@ data formula : Set a where
   `I    : formula
   _`⊗_  : formula → formula → formula
   _`⅋_  : formula → formula → formula
-
---  _`⊕_ : formula → formula → formula
---  _`&_ : formula → formula → formula
+  _`⊕_  : formula → formula → formula
+  _`&_  : formula → formula → formula
 
 `¬_ : formula → formula
 `¬ (`+ a) = `- a
@@ -18,3 +17,5 @@ data formula : Set a where
 `¬ `I = `I
 `¬ (P `⊗ Q) = (`¬ P) `⅋ (`¬ Q)
 `¬ (P `⅋ Q) = (`¬ P) `⊗ (`¬ Q)
+`¬ (P `⊕ Q) =  (`¬ P) `& (`¬ Q)
+`¬ (P `& Q) =  (`¬ P) `⊕ (`¬ Q)

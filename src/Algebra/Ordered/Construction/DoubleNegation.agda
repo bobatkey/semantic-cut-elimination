@@ -355,6 +355,37 @@ mix ε≈⟘ .*≃* =
 ------------------------------------------------------------------------------
 -- Meets and Joins, if the original poset does
 
+module lattice
+    {_∧ᶜ_ : Op₂ M.Carrier}
+    (∧ᶜ-isMeetSemilattice : IsMeetSemilattice _≈_ _≤_ _∧ᶜ_)
+  where
+
+  open IsMeetSemilattice ∧ᶜ-isMeetSemilattice
+    renaming (x∧y≤x to x∧y≤ᶜx; x∧y≤y to x∧y≤ᶜy; ∧-greatest to ∧ᶜ-greatest)
+
+  _∧_ : Elt → Elt → Elt
+  (X ∧ Y) .elem = X .elem ∧ᶜ Y .elem
+  (X ∧ Y) .closed = M.antisym
+    (∧ᶜ-greatest
+      (M.trans (𝐂-mono (x∧y≤ᶜx _ _)) (M.reflexive (X .closed)))
+      (M.trans (𝐂-mono (x∧y≤ᶜy _ _)) (M.reflexive (Y .closed))))
+    (𝐂-unit _)
+
+  x∧y≤x : ∀ X Y → (X ∧ Y) ⊑ X
+  x∧y≤x X Y .*⊑* = x∧y≤ᶜx _ _
+
+  x∧y≤y : ∀ X Y → (X ∧ Y) ⊑ Y
+  x∧y≤y X Y .*⊑* = x∧y≤ᶜy _ _
+
+  ∧-greatest : ∀ X Y Z → Z ⊑ X → Z ⊑ Y → Z ⊑ (X ∧ Y)
+  ∧-greatest X Y Z Z⊑X Z⊑Y .*⊑* = ∧ᶜ-greatest (Z⊑X .*⊑*) (Z⊑Y .*⊑*)
+
+  ∧-isMeetSemilattice : IsMeetSemilattice _≃_ _⊑_ _∧_
+  ∧-isMeetSemilattice = record
+    { isPartialOrder = ⊑-isPartialOrder
+    ; infimum = λ x y → x∧y≤x _ _ , x∧y≤y _ _ , λ z → ∧-greatest _ _ _
+    }
+
 module bounded-lattice
     {_∨_ _∧_ : Op₂ M.Carrier} {⊤ ⊥ : M.Carrier}
     (isBoundedLattice : IsBoundedLattice _≈_ _≤_ _∨_ _∧_ ⊤ ⊥)
