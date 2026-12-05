@@ -69,14 +69,10 @@ module _ where
 
   reifyFm : ∀ P → Fm⟦ P ⟧ ⊑ ¬ η¬¬ (L.η [ P ])
   reifyFm (`+ α) = begin
-      Fm⟦ `+ α ⟧
-    ≡⟨⟩
-      η¬¬ (L.η [ `- α ])
-    ≤⟨ η¬¬-mono axiom ⟩
-      η¬¬ (L.η [ `+ α ] D.⊸ ⟘)
-    ≤⟨ η-¬⁻¹ ⟩
-      ¬ η¬¬ (L.η [ `+ α ])
-    ∎
+      Fm⟦ `+ α ⟧                   ≡⟨⟩
+      η¬¬ (L.η [ `- α ])           ≤⟨ η¬¬-mono axiom ⟩
+      η¬¬ (L.η [ `+ α ] D.⊸ ⟘)    ≤⟨ η-¬⁻¹ ⟩
+      ¬ η¬¬ (L.η [ `+ α ])         ∎
     where open PosetReasoning ⊑-poset
   reifyFm (`- α) = ⊑-refl
   reifyFm `I = begin
