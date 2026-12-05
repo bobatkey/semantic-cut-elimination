@@ -888,6 +888,17 @@ record IsStarAutonomous (_⊗_ : Op₂ A) (ε : A) (¬ : A → A) : Set (a ⊔ �
     ∎
     where open PosetReasoning poset
 
+  ⊗-⅋-medial : ∀ {w x y z} → ((w ⅋ x) ⊗ (y ⅋ z)) ≲ ((w ⅋ y) ⅋ (x ⊗ z))
+  ⊗-⅋-medial {w} {x} {y} {z} = begin
+      (w ⅋ x) ⊗ (y ⅋ z)    ≤⟨ linear-distribʳ ⟩
+      (x ⊗ (y ⅋ z)) ⅋ w    ≈⟨ ⅋-cong (⊗-cong Eq.refl (⅋-comm _ _)) Eq.refl ⟩
+      (x ⊗ (z ⅋ y)) ⅋ w    ≤⟨ ⅋-mono linear-distrib refl ⟩
+      ((x ⊗ z) ⅋ y) ⅋ w    ≈⟨ ⅋-assoc _ _ _ ⟩
+      (x ⊗ z) ⅋ (y ⅋ w)    ≈⟨ ⅋-cong Eq.refl (⅋-comm _ _) ⟩
+      (x ⊗ z) ⅋ (w ⅋ y)    ≈⟨ ⅋-comm _ _ ⟩
+      (w ⅋ y) ⅋ (x ⊗ z)    ∎
+    where open PosetReasoning poset
+
 record IsClosureOp (M : Op₁ A) : Set (a ⊔ ℓ₂) where
   field
     mono    : Monotonic₁ _≲_ _≲_ M

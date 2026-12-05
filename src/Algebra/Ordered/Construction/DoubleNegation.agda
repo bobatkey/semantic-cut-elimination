@@ -1,0 +1,550 @@
+{-# OPTIONS --postfix-projections --safe --without-K --cubical-compatible #-}
+
+open import Level renaming (_⊔_ to _⊔ˡ_)
+open import Algebra using (Associative; LeftIdentity; RightIdentity; Identity; Commutative; Involutive; Op₂)
+open import Algebra.Ordered using (ResiduatedCommutativePomonoid; IsPomagma; IsPosemigroup; IsPomonoid; IsCommutativePomonoid; IsStarAutonomous)
+open import Data.Product using (proj₁; proj₂; _,_)
+open import Function.EquiInhabited using (_↔_)
+open import Relation.Binary using (Reflexive; Symmetric; Transitive; IsEquivalence; _⇒_; IsPreorder; Antisymmetric; IsPartialOrder; Monotonic₂; Antitonic₁; Maximum; Minimum; Poset)
+open import Relation.Binary.Lattice.Definitions using (Infimum; Supremum)
+open import Relation.Binary.Lattice.Structures using (IsBoundedMeetSemilattice; IsBoundedJoinSemilattice; IsMeetSemilattice; IsJoinSemilattice; IsBoundedLattice)
+import Relation.Binary.Reasoning.PartialOrder as PosetReasoning
+import Relation.Binary.Reasoning.Setoid as SetoidReasoning
+
+module Algebra.Ordered.Construction.DoubleNegation
+  {c} {ℓ₁} {ℓ₂}
+  (M : ResiduatedCommutativePomonoid c ℓ₁ ℓ₂)
+  (⟘ : M .ResiduatedCommutativePomonoid.Carrier)
+  where
+
+-- Phase spaces are the special case when M is (lower) sets on a
+-- monoid. In this case, we should have that any meets and joins are
+-- preserved.
+
+module M = ResiduatedCommutativePomonoid M
+open M using (_≈_; _≤_; _⊸_; _∙_; ε)
+
+open _↔_
+
+------------------------------------------------------------------------------
+-- Double negation as a closure operator
+
+~_ : M.Carrier → M.Carrier
+~_ P = P ⊸ ⟘
+
+~-cong : ∀ {P Q} → P ≈ Q → ~ P ≈ ~ Q
+~-cong P≈Q = M.antisym
+               (M.mono-antiˡ M.refl (M.reflexive (M.Eq.sym P≈Q)))
+               (M.mono-antiˡ M.refl (M.reflexive P≈Q))
+
+~-anti-mono : ∀ {P Q} → P ≤ Q → ~ Q ≤ ~ P
+~-anti-mono P≤Q = M.mono-antiˡ M.refl P≤Q
+
+𝐂 : M.Carrier → M.Carrier
+𝐂 P = ~ ~ P
+
+𝐂-mono : ∀ {P Q} → P ≤ Q → 𝐂 P ≤ 𝐂 Q
+𝐂-mono P≤Q = ~-anti-mono (~-anti-mono P≤Q)
+
+𝐂-cong : ∀ {P Q} → P ≈ Q → 𝐂 P ≈ 𝐂 Q
+𝐂-cong P≈Q = M.antisym (𝐂-mono (M.reflexive P≈Q)) (𝐂-mono (M.reflexive (M.Eq.sym P≈Q)))
+
+𝐂-unit : ∀ P → P ≤ 𝐂 P
+𝐂-unit P = M.residuated .proj₁ .to M.evalʳ
+
+𝐂-closure : ∀ P → 𝐂 (𝐂 P) ≈ 𝐂 P
+𝐂-closure P = M.antisym
+  (M.residuated .proj₁ .to (M.trans (M.mono M.refl (𝐂-unit _)) M.evalˡ))
+  (𝐂-unit _)
+
+𝐂-join : ∀ {P} → 𝐂 (𝐂 P) ≤ 𝐂 P
+𝐂-join = M.reflexive (𝐂-closure _)
+
+𝐂-strong : ∀ {P Q} → P ∙ 𝐂 Q ≤ 𝐂 (P ∙ Q)
+𝐂-strong {P} {Q} = M.residualʳ .to (begin
+    (P ∙ Q ⊸ ⟘) ∙ (P ∙ ((Q ⊸ ⟘) ⊸ ⟘))
+  ≈˘⟨ M.assoc _ _ _ ⟩
+    ((P ∙ Q ⊸ ⟘) ∙ P) ∙ ((Q ⊸ ⟘) ⊸ ⟘)
+  ≤⟨ M.mono (M.residualˡ .to (M.trans (M.reflexive (M.assoc _ _ _)) M.evalˡ)) M.refl ⟩
+    (Q ⊸ ⟘) ∙ ((Q ⊸ ⟘) ⊸ ⟘)
+  ≤⟨ M.evalʳ ⟩
+    ⟘
+  ∎)
+  where open PosetReasoning M.poset
+
+𝐂-strong' : ∀ {P Q} → 𝐂 P ∙ Q ≤ 𝐂 (P ∙ Q)
+𝐂-strong' {P} {Q} = begin
+    𝐂 P ∙ Q    ≈⟨ M.comm (𝐂 P) Q ⟩
+    Q ∙ 𝐂 P    ≤⟨ 𝐂-strong ⟩
+    𝐂 (Q ∙ P)  ≈⟨ 𝐂-cong (M.comm _ _) ⟩
+    𝐂 (P ∙ Q)  ∎
+  where open PosetReasoning M.poset
+
+𝐂-strong-2 : ∀ {P Q} → 𝐂 (P ∙ 𝐂 Q) ≈ 𝐂 (P ∙ Q)
+𝐂-strong-2 {P} {Q} = M.antisym
+    (begin
+      𝐂 (P ∙ 𝐂 Q) ≤⟨ 𝐂-mono 𝐂-strong ⟩ 𝐂 (𝐂 (P ∙ Q)) ≈⟨ 𝐂-closure _ ⟩ 𝐂 (P ∙ Q)
+    ∎)
+    (begin
+      𝐂 (P ∙ Q) ≤⟨ 𝐂-mono (M.mono M.refl (𝐂-unit _)) ⟩ 𝐂 (P ∙ 𝐂 Q)
+    ∎)
+  where open PosetReasoning M.poset
+
+𝐂-strong'-2 : ∀ {P Q} → 𝐂 (𝐂 P ∙ Q) ≈ 𝐂 (P ∙ Q)
+𝐂-strong'-2 {P} {Q} = M.antisym
+    (begin
+      𝐂 (𝐂 P ∙ Q) ≤⟨ 𝐂-mono 𝐂-strong' ⟩ 𝐂 (𝐂 (P ∙ Q)) ≈⟨ 𝐂-closure _ ⟩ 𝐂 (P ∙ Q)
+    ∎)
+    (begin
+      𝐂 (P ∙ Q) ≤⟨ 𝐂-mono (M.mono (𝐂-unit _) M.refl) ⟩ 𝐂 (𝐂 P ∙ Q)
+    ∎)
+  where open PosetReasoning M.poset
+
+𝐂-⟘ : 𝐂 ⟘ ≤ ⟘
+𝐂-⟘ = begin
+    (⟘ ⊸ ⟘) ⊸ ⟘
+  ≈˘⟨ M.identityʳ _ ⟩
+    ((⟘ ⊸ ⟘) ⊸ ⟘) ∙ ε
+  ≤⟨ M.mono M.refl (M.residualˡ .to (M.reflexive (M.identityˡ ⟘))) ⟩
+    ((⟘ ⊸ ⟘) ⊸ ⟘) ∙ (⟘ ⊸ ⟘)
+  ≤⟨ M.evalˡ ⟩
+    ⟘
+  ∎
+  where open PosetReasoning M.poset
+
+------------------------------------------------------------------------------
+-- Closed elements of M
+record Elt : Set (c ⊔ˡ ℓ₁) where
+  no-eta-equality
+  field
+    elem   : M.Carrier
+    closed : 𝐂 elem ≈ elem
+open Elt
+
+
+
+------------------------------------------------------------------------------
+-- Equality
+
+record _≃_ (X Y : Elt) : Set ℓ₁ where
+  no-eta-equality
+  field
+    *≃* : X .elem ≈ Y .elem
+open _≃_
+
+≃-refl : Reflexive _≃_
+≃-refl .*≃* = M.Eq.refl
+
+≃-sym : Symmetric _≃_
+≃-sym X≃Y .*≃* = M.Eq.sym (X≃Y .*≃*)
+
+≃-trans : Transitive _≃_
+≃-trans X≃Y Y≃Z .*≃* = M.Eq.trans (X≃Y .*≃*) (Y≃Z .*≃*)
+
+≃-isEquivalence : IsEquivalence _≃_
+≃-isEquivalence = record { refl = ≃-refl ; sym = ≃-sym ; trans = ≃-trans }
+
+------------------------------------------------------------------------------
+-- Ordering
+
+record _⊑_ (X Y : Elt) : Set ℓ₂ where
+  no-eta-equality
+  field
+    *⊑* : X .elem ≤ Y .elem
+open _⊑_
+
+⊑-reflexive : _≃_ ⇒ _⊑_
+⊑-reflexive X≃Y .*⊑* = M.reflexive (X≃Y .*≃*)
+
+⊑-refl : Reflexive _⊑_
+⊑-refl = ⊑-reflexive ≃-refl
+
+⊑-trans : Transitive _⊑_
+⊑-trans X⊑Y Y⊑Z .*⊑* = M.trans (X⊑Y .*⊑*) (Y⊑Z .*⊑*)
+
+⊑-isPreorder : IsPreorder _≃_ _⊑_
+⊑-isPreorder = record { isEquivalence = ≃-isEquivalence ; reflexive = ⊑-reflexive ; trans = ⊑-trans }
+
+⊑-antisym : Antisymmetric _≃_ _⊑_
+⊑-antisym X⊑Y Y⊑X .*≃* = M.antisym (X⊑Y .*⊑*) (Y⊑X .*⊑*)
+
+⊑-isPartialOrder : IsPartialOrder _≃_ _⊑_
+⊑-isPartialOrder = record { isPreorder = ⊑-isPreorder ; antisym = ⊑-antisym }
+
+⊑-poset : Poset (c ⊔ˡ ℓ₁) ℓ₁ ℓ₂
+⊑-poset = record
+           { isPartialOrder = ⊑-isPartialOrder
+           }
+
+infix 4 _⊑_ _≃_
+
+------------------------------------------------------------------------------
+
+η : M.Carrier → Elt
+η P .elem = 𝐂 P
+η P .closed = 𝐂-closure _
+
+η-mono : ∀ {P Q} → P ≤ Q → η P ⊑ η Q
+η-mono P≤Q .*⊑* = 𝐂-mono P≤Q
+
+-- When is it an order embedding?
+
+------------------------------------------------------------------------------
+_⊗_ : Elt → Elt → Elt
+(X ⊗ Y) .elem = 𝐂 (X .elem ∙ Y .elem)
+(X ⊗ Y) .closed = 𝐂-closure _
+
+𝟙 : Elt
+𝟙 .elem = 𝐂 ε
+𝟙 .closed = 𝐂-closure _
+
+⊗-mono : Monotonic₂ _⊑_ _⊑_ _⊑_ _⊗_
+⊗-mono x⊑y u⊑v .*⊑* = 𝐂-mono (M.mono (x⊑y .*⊑*) (u⊑v .*⊑*))
+
+⊗-assoc : Associative _≃_ _⊗_
+⊗-assoc X Y Z .*≃* = M.antisym
+    (begin
+      𝐂 (𝐂 (X .elem ∙ Y .elem) ∙ Z .elem)
+    ≤⟨ 𝐂-mono 𝐂-strong' ⟩
+      𝐂 (𝐂 ((X .elem ∙ Y .elem) ∙ Z .elem))
+    ≈⟨ 𝐂-cong (𝐂-cong (M.assoc _ _ _)) ⟩
+      𝐂 (𝐂 (X .elem ∙ (Y .elem ∙ Z .elem)))
+    ≈⟨ 𝐂-closure _ ⟩
+      𝐂 (X .elem ∙ (Y .elem ∙ Z .elem))
+    ≤⟨ 𝐂-mono (M.mono M.refl (𝐂-unit _)) ⟩
+      𝐂 (X .elem ∙ 𝐂 (Y .elem ∙ Z .elem))
+    ∎)
+    (begin
+      𝐂 (X .elem ∙ 𝐂 (Y .elem ∙ Z .elem))
+    ≤⟨ 𝐂-mono 𝐂-strong ⟩
+      𝐂 (𝐂 (X .elem ∙ (Y .elem ∙ Z .elem)))
+    ≈⟨ 𝐂-closure _ ⟩
+      𝐂 (X .elem ∙ (Y .elem ∙ Z .elem))
+    ≈˘⟨ 𝐂-cong (M.assoc _ _ _) ⟩
+      𝐂 ((X .elem ∙ Y .elem) ∙ Z .elem)
+    ≤⟨ 𝐂-mono (M.mono (𝐂-unit _) M.refl) ⟩
+      𝐂 (𝐂 (X .elem ∙ Y .elem) ∙ Z .elem)
+    ∎)
+  where open PosetReasoning M.poset
+
+⊗-identityˡ : LeftIdentity _≃_ 𝟙 _⊗_
+⊗-identityˡ X .*≃* = begin
+    𝐂 (𝐂 ε ∙ X .elem) ≈⟨ 𝐂-strong'-2 ⟩
+    𝐂 (ε ∙ X .elem)   ≈⟨ 𝐂-cong (M.identityˡ _) ⟩
+    𝐂 (X .elem)        ≈⟨ X .closed ⟩
+    X .elem
+  ∎
+  where open SetoidReasoning M.setoid
+
+⊗-identityʳ : RightIdentity _≃_ 𝟙 _⊗_
+⊗-identityʳ X .*≃* = begin
+    𝐂 (X .elem ∙ 𝐂 ε) ≈⟨ 𝐂-strong-2 ⟩
+    𝐂 (X .elem ∙ ε)   ≈⟨ 𝐂-cong (M.identityʳ _) ⟩
+    𝐂 (X .elem)        ≈⟨ X .closed ⟩
+    X .elem
+  ∎
+  where open SetoidReasoning M.setoid
+
+⊗-identity : Identity _≃_ 𝟙 _⊗_
+⊗-identity = ⊗-identityˡ , ⊗-identityʳ
+
+⊗-comm : Commutative _≃_ _⊗_
+⊗-comm X Y .*≃* = 𝐂-cong (M.comm _ _)
+
+⊗-isPomagma : IsPomagma _≃_ _⊑_ _⊗_
+⊗-isPomagma = record { isPartialOrder = ⊑-isPartialOrder ; mono = ⊗-mono }
+
+⊗-isPosemigroup : IsPosemigroup _≃_ _⊑_ _⊗_
+⊗-isPosemigroup = record { isPomagma = ⊗-isPomagma ; assoc = ⊗-assoc }
+
+⊗-𝟙-isPomonoid : IsPomonoid _≃_ _⊑_ _⊗_ 𝟙
+⊗-𝟙-isPomonoid = record { isPosemigroup = ⊗-isPosemigroup ; identity = ⊗-identity }
+
+⊗-𝟙-isCommutativePomonoid : IsCommutativePomonoid _≃_ _⊑_ _⊗_ 𝟙
+⊗-𝟙-isCommutativePomonoid = record { isPomonoid = ⊗-𝟙-isPomonoid ; comm = ⊗-comm }
+
+------------------------------------------------------------------------------
+-- Preservation
+
+η-preserve-∙ : ∀ {x y} → η (x ∙ y) ≃ (η x ⊗ η y)
+η-preserve-∙ {x} {y} .*≃* = begin
+    𝐂 (x ∙ y)        ≈˘⟨ 𝐂-strong-2 ⟩
+    𝐂 (x ∙ 𝐂 y)     ≈˘⟨ 𝐂-strong'-2 ⟩
+    𝐂 (𝐂 x ∙ 𝐂 y)  ∎
+  where open SetoidReasoning M.setoid
+
+η-preserve-ε : η ε ≃ 𝟙
+η-preserve-ε .*≃* = M.Eq.refl
+
+------------------------------------------------------------------------------
+-- Negation
+
+¬_ : Elt → Elt
+(¬ X) .elem = ~ (X .elem)
+(¬ X) .closed = ~-cong (X .closed)
+
+¬-involutive : Involutive _≃_ ¬_
+¬-involutive X .*≃* = X .closed
+
+¬-mono : Antitonic₁ _⊑_ _⊑_ ¬_
+¬-mono Y⊑X .*⊑* = ~-anti-mono (Y⊑X .*⊑*)
+
+η-¬ : ∀ {P} → ¬ (η P) ⊑ η (P ⊸ ⟘)
+η-¬ = record { *⊑* = M.reflexive M.Eq.refl }
+
+η-¬⁻¹ : ∀ {P} → η (P ⊸ ⟘) ⊑ ¬ (η P)
+η-¬⁻¹ = record { *⊑* = M.reflexive M.Eq.refl }
+
+
+------------------------------------------------------------------------------
+-- *-autonomous property
+
+*-aut : ∀ {X Y Z} → (X ⊗ Y) ⊑ ¬ Z → X ⊑ ¬ (Y ⊗ Z)
+*-aut {X} {Y} {Z} ϕ .*⊑* = M.residualˡ .to (begin
+     X .elem ∙ 𝐂 (Y .elem ∙ Z .elem)
+   ≤⟨ 𝐂-strong ⟩
+     𝐂 (X .elem ∙ (Y .elem ∙ Z .elem))
+   ≈˘⟨ 𝐂-cong (M.assoc _ _ _) ⟩
+     𝐂 ((X .elem ∙ Y .elem) ∙ Z .elem)
+   ≈⟨ 𝐂-cong (M.comm _ _) ⟩
+     𝐂 (Z .elem ∙ (X .elem ∙ Y .elem))
+   ≤⟨ 𝐂-mono (M.mono M.refl (𝐂-unit _)) ⟩
+     𝐂 (Z .elem ∙ 𝐂 (X .elem ∙ Y .elem))
+   ≤⟨ 𝐂-mono (M.residualʳ .from (ϕ .*⊑*)) ⟩
+     𝐂 ⟘
+   ≤⟨ 𝐂-⟘ ⟩
+     ⟘
+   ∎)
+  where open PosetReasoning M.poset
+
+*-aut⁻¹ : ∀ {X Y Z} → X ⊑ ¬ (Y ⊗ Z) → (X ⊗ Y) ⊑ ¬ Z
+*-aut⁻¹ {X} {Y} {Z} ϕ .*⊑* = M.residualˡ .to (begin
+    𝐂 (X .elem ∙ Y .elem) ∙ Z .elem
+  ≤⟨ 𝐂-strong' ⟩
+    𝐂 ((X .elem ∙ Y .elem) ∙ Z .elem)
+  ≈⟨ 𝐂-cong (M.assoc _ _ _) ⟩
+    𝐂 (X .elem ∙ (Y .elem ∙ Z .elem))
+  ≤⟨ 𝐂-mono (M.mono M.refl (𝐂-unit _)) ⟩
+    𝐂 (X .elem ∙ 𝐂 (Y .elem ∙ Z .elem))
+  ≤⟨ 𝐂-mono (M.residualˡ .from (ϕ .*⊑*)) ⟩
+    𝐂 ⟘
+  ≤⟨ 𝐂-⟘ ⟩
+    ⟘
+  ∎)
+  where open PosetReasoning M.poset
+
+isStarAutonomous : IsStarAutonomous _≃_ _⊑_ _⊗_ 𝟙 ¬_
+isStarAutonomous = record
+                    { isCommutativePomonoid = ⊗-𝟙-isCommutativePomonoid
+                    ; ¬-mono = ¬-mono
+                    ; ¬-involutive = ¬-involutive
+                    ; *-aut = *-aut
+                    ; *-aut⁻¹ = *-aut⁻¹
+                    }
+
+mix : ε ≈ ⟘ → 𝟙 ≃ ¬ 𝟙
+mix ε≈⟘ .*≃* =
+  M.antisym
+    (𝐂-mono (M.residualʳ .to
+               (M.trans (M.reflexive (M.identityʳ _))
+                        (M.reflexive ε≈⟘))))
+    (𝐂-mono (M.trans (M.reflexive (M.Eq.sym (M.identityʳ _)))
+             (M.trans M.evalˡ
+                      (M.reflexive (M.Eq.sym ε≈⟘)))))
+
+------------------------------------------------------------------------------
+-- Meets and Joins, if the original poset does
+
+module bounded-lattice
+    {_∨_ _∧_ : Op₂ M.Carrier} {⊤ ⊥ : M.Carrier}
+    (isBoundedLattice : IsBoundedLattice _≈_ _≤_ _∨_ _∧_ ⊤ ⊥)
+  where
+
+  open IsBoundedLattice isBoundedLattice
+
+  _⊓_ : Elt → Elt → Elt
+  (X ⊓ Y) .elem = X .elem ∧ Y .elem
+  (X ⊓ Y) .closed = M.antisym
+    (∧-greatest
+      (M.trans (𝐂-mono (x∧y≤x _ _)) (M.reflexive (X .closed)))
+      (M.trans (𝐂-mono (x∧y≤y _ _)) (M.reflexive (Y .closed))))
+    (𝐂-unit _)
+
+  x⊓y⊑x : ∀ X Y → (X ⊓ Y) ⊑ X
+  x⊓y⊑x X Y .*⊑* = x∧y≤x (X .elem) (Y .elem)
+
+  x⊓y⊑y : ∀ X Y → (X ⊓ Y) ⊑ Y
+  x⊓y⊑y X Y .*⊑* = x∧y≤y (X .elem) (Y .elem)
+
+  ⊓-greatest : ∀ X Y Z → Z ⊑ X → Z ⊑ Y → Z ⊑ (X ⊓ Y)
+  ⊓-greatest X Y Z Z⊑X Z⊑Y .*⊑* = ∧-greatest (Z⊑X .*⊑*) (Z⊑Y .*⊑*)
+
+  ⊓-infimum : Infimum _⊑_ _⊓_
+  ⊓-infimum x y = x⊓y⊑x x y , x⊓y⊑y x y , ⊓-greatest x y
+
+  _⊔_ : Elt → Elt → Elt
+  (X ⊔ Y) .elem = 𝐂 (X .elem ∨ Y .elem)
+  (X ⊔ Y) .closed = 𝐂-closure _
+
+  x⊑x⊔y : ∀ X Y → X ⊑ (X ⊔ Y)
+  x⊑x⊔y X Y .*⊑* = begin
+      X .elem                   ≤⟨ x≤x∨y _ _ ⟩
+      X .elem ∨ Y .elem         ≤⟨ 𝐂-unit _ ⟩
+      𝐂 (X .elem ∨ Y .elem)    ∎
+    where open PosetReasoning M.poset
+
+  y⊑x⊔y : ∀ X Y → Y ⊑ (X ⊔ Y)
+  y⊑x⊔y X Y .*⊑* = begin
+      Y .elem                   ≤⟨ y≤x∨y _ _ ⟩
+      X .elem ∨ Y .elem         ≤⟨ 𝐂-unit _ ⟩
+      𝐂 (X .elem ∨ Y .elem)    ∎
+    where open PosetReasoning M.poset
+
+  ⊔-least : ∀ x y z → x ⊑ z → y ⊑ z → (x ⊔ y) ⊑ z
+  ⊔-least X Y Z X⊑Z Y⊑Z .*⊑* = begin
+      𝐂 (X .elem ∨ Y .elem)
+    ≤⟨ 𝐂-mono (∨-least (X⊑Z .*⊑*) (Y⊑Z .*⊑*)) ⟩
+      𝐂 (Z .elem)
+    ≈⟨ Z .closed ⟩
+      Z .elem
+    ∎
+    where open PosetReasoning M.poset
+
+  ⊔-supremum : Supremum _⊑_ _⊔_
+  ⊔-supremum X Y = x⊑x⊔y X Y , y⊑x⊔y X Y , ⊔-least X Y
+
+  -- FIXME: this isn't the preservation property we need for the phase
+  -- semantics
+  η-preserve-∨ : ∀ x y → η (x ∨ y) ≃ (η x ⊔ η y)
+  η-preserve-∨ x y .*≃* =
+    M.antisym
+      (𝐂-mono (∨-least
+                (M.trans (𝐂-unit x) (x≤x∨y _ _))
+                (M.trans (𝐂-unit _) (y≤x∨y _ _))))
+      (⊔-least _ _ _ (η-mono (x≤x∨y _ _)) (η-mono (y≤x∨y _ _)) .*⊑*)
+
+  ⟙ : Elt
+  ⟙ .elem = ⊤
+  ⟙ .closed = M.antisym (maximum _) (𝐂-unit _)
+
+  ⟙-maximum : Maximum _⊑_ ⟙
+  ⟙-maximum x .*⊑* = maximum _
+
+  𝟘 : Elt
+  𝟘 .elem = 𝐂 ⊥
+  𝟘 .closed = 𝐂-closure _
+
+  𝟘-minimum : Minimum _⊑_ 𝟘
+  𝟘-minimum x .*⊑* = M.trans (𝐂-mono (minimum _)) (M.reflexive (x .closed))
+
+------------------------------------------------------------------------------
+-- Additional operators
+
+module BinaryOp
+    (_□M_ : Op₂ M.Carrier)
+    (□M-mono : ∀ {x₁ x₂ y₁ y₂} → x₁ ≤ x₂ → y₁ ≤ y₂ → x₁ □M y₁ ≤ x₂ □M y₂)
+    (□M-distrib : ∀ {x y z} → x ∙ (y □M z) ≤ (x ∙ y) □M (x ∙ z))
+    (□M-monoidal : ∀ {x₁ x₂ y₁ y₂} → (x₁ □M x₂) ∙ (y₁ □M y₂) ≤ (x₁ ∙ y₁) □M (x₂ ∙ y₂))
+  where
+
+  -- This is the weak disjunction
+  _⊔_ : Elt → Elt → Elt
+  (X ⊔ Y) = η (X .elem □M Y .elem)
+
+{-
+  -- Need P ≤ (P □M Q) and Q ≤ (P □M Q) and ⟘ □M ⟘ ≤ ⟘
+  --
+  -- Which are not true of addition or midpoint.
+  --
+  -- And they would give us a normal additive?
+  □-strong : ∀ {P Q} → P □M 𝐂 Q ≤ 𝐂 (P □M Q)
+  □-strong = M.residualʳ .to
+    (M.trans □M-distrib
+    (M.trans (□M-mono (M.mono M.refl {!!})
+                      (M.mono M.refl (~-anti-mono (~-anti-mono {!!}))))
+    (M.trans (□M-mono M.evalˡ M.evalʳ)
+    {!!})))
+-}
+
+  -- A logic:
+  --   1. Axiom   : P ⅋ P* ⇒ I
+  --   2. Switch  : (P ⊗ Q) ⅋ R ⇒ P ⊗ (Q ⅋ R)
+  --   3. Distrib : (P ⊓ Q) ⅋ R ⇒ (P ⅋ R) ⊓ (Q ⅋ R)
+  --   4. Tidy    : I ⊓ I ⇒ I  or P ⊓ P ⇒ P
+
+  -- Logic of something? This is sound for midpoint as ⊓, I think.
+  --   Is it possible to prove (P ⊓ Q) ⅋ (R ⊔ S) ⇒ (P ⅋ R) ⊓ (Q ⅋ S)
+  -- Maybe using projections?
+  --
+  -- Ross has contract P ⇒ P ⊔ P and medial instead of distrib.
+  --
+  -- But could also be derived from *-autonomy and monoidal?
+
+  -- Alternative logic:
+  --   3. Medial  : (P ⊓ Q) ⅋ (
+
+  -- Does this also work with Chu? I think the distributivity doesn't work.
+
+  -- What happens in each logic when we add the true additives back
+  -- in? We see that they are sub-additives:
+  --
+  --   (P ⊔ Q)* ⅋ (P ∨ Q)
+  -- → (P* ⊓ Q*) ⅋ (P ∨ Q)
+  -- → (P* ⅋ (P ∨ Q)) ⊓ (Q* ⅋ (P ∨ Q))
+  -- → (P* ⅋ P) ⊓ (Q* ⅋ Q)
+  -- → I ⊓ I
+  -- → I
+  --
+  --   (P ∧ Q)* ⅋ (P ⊓ Q)
+  -- → (P* ∨ Q*) ⅋ (P ⊓ Q)
+  -- → ((P* ∨ Q*) ⅋ P) ⊓ ((P* ∨ Q*) ⅋ Q)
+  -- → (P* ⅋ P) ⊓ (Q* ⅋ Q)
+  -- → I ⊓ I
+  -- → I
+  --
+  -- For super-additives, we don't have distributivity of ⅋ wrt the
+  -- weak additives, but do have projections:
+  --
+  --   (P ∨ Q)* ⅋ (P ⊔ Q)
+  -- ⇒ (P* ∧ Q*) ⅋ (P ⊔ Q)
+  -- ⇒ (P* ⅋ (P ⊔ Q)) ∧ (Q* ⅋ (P ⊔ Q))
+  -- ⇒ (P* ⅋ P) ∧ (Q* ⅋ Q)
+  -- ⇒ I ∧ I
+  -- ⇒ I
+  --
+  --   (P ⊓ Q)* ⅋ (P ∧ Q)
+  -- ⇒ (P* ⊔ Q*) ⅋ (P ∧ Q)
+  -- ⇒ ((P* ⊔ Q*) ⅋ P) ∧ ((P* ⊔ Q*) ⅋ Q)
+  -- ⇒ (P* ⅋ P) ∧ (Q* ⅋ Q)
+  -- ⇒ I ∧ I
+  -- ⇒ I
+  --
+  -- This gives two logics that are somewhat canonical, and have
+  -- readings as 'midpoint' and 'addition'.
+
+  ⊔-monoidal : ∀ {X₁ X₂ Y₁ Y₂} → (X₁ ⊔ X₂) ⊗ (Y₁ ⊔ Y₂) ⊑ (X₁ ⊗ Y₁) ⊔ (X₂ ⊗ Y₂)
+  ⊔-monoidal .*⊑* =
+    M.trans (𝐂-mono 𝐂-strong)
+    (M.trans (𝐂-mono (𝐂-mono 𝐂-strong'))
+    (M.trans 𝐂-join
+    (M.trans 𝐂-join
+    (M.trans (𝐂-mono □M-monoidal)
+    (𝐂-mono (□M-mono (𝐂-unit _) (𝐂-unit _)))))))
+
+  contract : (∀ {x} → (x □M x) ≤ x) → ∀ {X} → (X ⊔ X) ⊑ X
+  contract c {X} .*⊑* = M.trans (𝐂-mono c) (M.reflexive (X .closed))
+
+  expand : (∀ {x} → x ≤ (x □M x)) → ∀ {X} → X ⊑ (X ⊔ X)
+  expand exp .*⊑* = M.trans exp (𝐂-unit _)
+
+  □-distrib : ∀ {X Y Z} → X ⊗ (Y ⊔ Z) ⊑ (X ⊗ Y) ⊔ (X ⊗ Z)
+  □-distrib .*⊑* =
+    M.trans (𝐂-mono 𝐂-strong)
+    (M.trans 𝐂-join
+    (M.trans (𝐂-mono □M-distrib)
+    (𝐂-mono (□M-mono (𝐂-unit _) (𝐂-unit _)))))
+
+  module projections (p1 : ∀ {x y} → x ≤ (x □M y)) (p2 : ∀ {x y} → y ≤ (x □M y)) where
+
+    in₁ : ∀ {X Y} → X ⊑ (X ⊔ Y)
+    in₁ .*⊑* = M.trans p1 (𝐂-unit _)

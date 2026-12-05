@@ -1,0 +1,20 @@
+{-# OPTIONS --postfix-projections --safe #-}
+
+module LL.Formula {a} (Atom : Set a) where
+
+data formula : Set a where
+  `+_   : Atom → formula
+  `-_   : Atom → formula
+  `I    : formula
+  _`⊗_  : formula → formula → formula
+  _`⅋_  : formula → formula → formula
+
+--  _`⊕_ : formula → formula → formula
+--  _`&_ : formula → formula → formula
+
+`¬_ : formula → formula
+`¬ (`+ a) = `- a
+`¬ (`- a) = `+ a
+`¬ `I = `I
+`¬ (P `⊗ Q) = (`¬ P) `⅋ (`¬ Q)
+`¬ (P `⅋ Q) = (`¬ P) `⊗ (`¬ Q)

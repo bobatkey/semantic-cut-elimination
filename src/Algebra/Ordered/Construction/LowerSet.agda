@@ -600,6 +600,11 @@ module DayCommutative
     ; residuated = comm∧residual⇒residuated ≤-isPreorder ∙-comm ⊸-residual
     }
 
+  residuatedCommutativePomonoid : ResiduatedCommutativePomonoid (suc c ⊔ suc ℓ₂) (c ⊔ ℓ₂) (c ⊔ ℓ₂)
+  residuatedCommutativePomonoid = record
+    { isResiduatedCommutativePomonoid = ⊸-∙-isResiduatedCommutativePomonoid
+    }
+
   ∙-∨-distrib : _DistributesOver_ _≤_ _∙_ _∨_
   ∙-∨-distrib = supremum∧residuated⇒distrib ≤-isPreorder ∨-supremum
     (IsResiduatedCommutativePomonoid.residuated ⊸-∙-isResiduatedCommutativePomonoid)
