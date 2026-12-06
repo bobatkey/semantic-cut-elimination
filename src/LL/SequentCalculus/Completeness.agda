@@ -1,6 +1,6 @@
 {-# OPTIONS --postfix-projections --safe #-}
 
-module LL.Completeness {a} (Atom : Set a) where
+module LL.SequentCalculus.Completeness {a} (Atom : Set a) where
 
 open import Level using (suc; _⊔_; lift; lower)
 open import Data.Product using (proj₁; proj₂; _,_; ∃-syntax; _×_)
@@ -10,12 +10,12 @@ open import LL.Formula Atom
 open import LL.SequentCalculus Atom
 open import LL.Model Atom
 open import LL.Frame Atom
-open import LL.SyntacticFrame Atom
+open import LL.SequentCalculus.SyntacticFrame Atom
 
 _⊧_ : LLFrame a a a → sequent → Set a
 ℱ ⊧ Γ = ℳ.I ℳ.≤ Sq⟦ Γ ⟧
   where ℳ = model ℱ
-        open import LL.Interpretation Atom ℳ
+        open import LL.SequentCalculus.Interpretation Atom ℳ
 
 ⊧_ : sequent → Set (suc a)
 ⊧ Γ = ∀ ℱ → ℱ ⊧ Γ
@@ -23,7 +23,7 @@ _⊧_ : LLFrame a a a → sequent → Set a
 soundness : ∀ {Γ} → ⊢ Γ → ⊧ Γ
 soundness π ℱ = Prf⟦ π ⟧
   where ℳ = model ℱ
-        open import LL.Interpretation Atom ℳ
+        open import LL.SequentCalculus.Interpretation Atom ℳ
 
 module _ where
 
@@ -37,7 +37,7 @@ module _ where
   ℳ : LLModel (suc a) a a
   ℳ = model syntacticFrame
 
-  open import LL.Interpretation Atom ℳ
+  open import LL.SequentCalculus.Interpretation Atom ℳ
 
   open Elt
   open _⊑_

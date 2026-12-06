@@ -2,7 +2,7 @@
 
 open import LL.Model
 
-module LL.Interpretation {a} (Atom : Set a) {c} {ℓ₁} {ℓ₂} (ℳ : LLModel Atom c ℓ₁ ℓ₂) where
+module LL.SequentCalculus.Interpretation {a} (Atom : Set a) {c} {ℓ₁} {ℓ₂} (ℳ : LLModel Atom c ℓ₁ ℓ₂) where
 
 open import LL.Formula Atom
 open import LL.SequentCalculus Atom

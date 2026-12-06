@@ -1,6 +1,6 @@
 {-# OPTIONS --postfix-projections --safe #-}
 
-module LL.SyntacticFrame {a} (Atom : Set a) where
+module LL.SequentCalculus.SyntacticFrame {a} (Atom : Set a) where
 
 open import Algebra using (Associative; Identity; Commutative)
 open import Data.Product using (_×_; _,_; proj₁; proj₂)
