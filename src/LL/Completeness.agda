@@ -197,15 +197,14 @@ module _ where
   completeness : ∀ {Γ} → ⊧ Γ → ⊢ Γ
   completeness {Γ} σ =
     `struct
-      (`struct (reify Γ .*⊑* .*≤* x {Γ} (λ {y} z →
-                                         lift
-                                         (λ {Δ} z₁ →
-                                            `struct (z (lift (λ {Δ = Δ₁} z₂ → z₂)) .lower z₁) (`inl `swap))) .lower (`struct `mix0 `lunit⁻¹)) `runit)
+      (`struct (reify Γ .*⊑* .*≤* x {Γ}
+         (λ {y} z →
+            lift (λ {Δ} z₁ →
+             `struct
+               (z (lift ≤-refl) .lower z₁) (`inl `swap)))
+         .lower (`struct `mix0 `lunit⁻¹))
+        `runit)
       `lunit
     where
       x : Sq⟦ Γ ⟧ .elem .ICarrier ε
-      x = σ syntacticFrame .*⊑* .*≤* {ε}
-            λ {y} z →
-               lift
-               (λ {Δ} z₁ →
-                  `struct (z (lift (λ {Δ = Δ₁} z₂ → z₂)) .lower z₁) (`inl `swap))
+      x = σ syntacticFrame .*⊑* .*≤* λ {Δ} ϕ → lift λ {Δ'} π → `struct (ϕ (lift ≤-refl) .lower π) (`inl `swap)
