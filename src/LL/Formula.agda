@@ -2,6 +2,11 @@
 
 module LL.Formula {a} (Atom : Set a) where
 
+infix 20 `+_
+infix 20 `-_
+infix 15 `¬_
+infix 10 _`⅋_ _`⊗_ -- _`⊔_ _`⊓_
+
 data formula : Set a where
   `+_   : Atom → formula
   `-_   : Atom → formula
