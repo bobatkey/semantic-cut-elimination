@@ -386,6 +386,89 @@ module lattice
     ; infimum = λ x y → x∧y≤x _ _ , x∧y≤y _ _ , λ z → ∧-greatest _ _ _
     }
 
+  -- FIXME: this is a generic construction of joins from meets on a
+  -- *-autonomous poset. Move it somewhere else!
+  _∨_ : Elt → Elt → Elt
+  x ∨ y = ¬ ((¬ x) ∧ (¬ y))
+
+  x≤x∨y : ∀ x y → x ⊑ (x ∨ y)
+  x≤x∨y x y = begin
+      x       ≈˘⟨ ¬-involutive _ ⟩
+      ¬ ¬ x   ≤⟨ ¬-mono (x∧y≤x _ _) ⟩
+      x ∨ y   ∎
+    where open PosetReasoning ⊑-poset
+
+  y≤x∨y : ∀ x y → y ⊑ (x ∨ y)
+  y≤x∨y x y = begin
+      y       ≈˘⟨ ¬-involutive _ ⟩
+      ¬ ¬ y   ≤⟨ ¬-mono (x∧y≤y _ _) ⟩
+      x ∨ y   ∎
+    where open PosetReasoning ⊑-poset
+
+  ∨-least : ∀ {x y z} → x ⊑ z → y ⊑ z → (x ∨ y) ⊑ z
+  ∨-least {x} {y} {z} x⊑z y⊑z = begin
+      x ∨ y               ≡⟨⟩
+      ¬ ((¬ x) ∧ (¬ y))   ≤⟨ ¬-mono (∧-greatest _ _ _ (¬-mono x⊑z) (¬-mono y⊑z)) ⟩
+      ¬ ¬ z               ≈⟨ ¬-involutive z ⟩
+      z                   ∎
+    where open PosetReasoning ⊑-poset
+
+  module _ {_∨ᶜ_ : Op₂ M.Carrier}
+           (∨ᶜ-isJoinSemilattice : IsJoinSemilattice _≈_ _≤_ _∨ᶜ_)
+           where
+
+    open IsJoinSemilattice ∨ᶜ-isJoinSemilattice
+      renaming (x≤x∨y to x≤ᶜx∨y; y≤x∨y to y≤ᶜx∨y; ∨-least to ∨ᶜ-least)
+
+    _⊔_ : Elt → Elt → Elt
+    (X ⊔ Y) .elem = 𝐂 (X .elem ∨ᶜ Y .elem)
+    (X ⊔ Y) .closed = 𝐂-closure _
+
+    x⊑x⊔y : ∀ X Y → X ⊑ (X ⊔ Y)
+    x⊑x⊔y X Y .*⊑* = begin
+        X .elem                   ≤⟨ x≤ᶜx∨y _ _ ⟩
+        X .elem ∨ᶜ Y .elem         ≤⟨ 𝐂-unit _ ⟩
+        𝐂 (X .elem ∨ᶜ Y .elem)    ∎
+      where open PosetReasoning M.poset
+
+    y⊑x⊔y : ∀ X Y → Y ⊑ (X ⊔ Y)
+    y⊑x⊔y X Y .*⊑* = begin
+        Y .elem                   ≤⟨ y≤ᶜx∨y _ _ ⟩
+        X .elem ∨ᶜ Y .elem         ≤⟨ 𝐂-unit _ ⟩
+        𝐂 (X .elem ∨ᶜ Y .elem)    ∎
+      where open PosetReasoning M.poset
+
+    ⊔-least : ∀ x y z → x ⊑ z → y ⊑ z → (x ⊔ y) ⊑ z
+    ⊔-least X Y Z X⊑Z Y⊑Z .*⊑* = begin
+        𝐂 (X .elem ∨ᶜ Y .elem)
+      ≤⟨ 𝐂-mono (∨ᶜ-least (X⊑Z .*⊑*) (Y⊑Z .*⊑*)) ⟩
+        𝐂 (Z .elem)
+      ≈⟨ Z .closed ⟩
+        Z .elem
+      ∎
+      where open PosetReasoning M.poset
+
+    --- FIXME: and the reverse
+    η-preserve-∨ : ∀ x y → η (x ∨ᶜ y) ⊑ η x ∨ η y
+    η-preserve-∨ x y =
+      ⊑-trans (record { *⊑* = 𝐂-mono (∨ᶜ-least (M.trans (𝐂-unit _) (x≤ᶜx∨y _ _))
+                                                (M.trans (𝐂-unit _) (y≤ᶜx∨y _ _))) })
+              (⊔-least _ _ _ (x≤x∨y _ _) (y≤x∨y _ _))
+
+{-
+    η-preserve-∨ : ∀ x y → η (x ∨ᶜ y) ≃ ¬ ((¬ η x) ∧ (¬ η y))
+    η-preserve-∨ x y .*≃* = M.antisym
+      (begin
+        𝐂 (x ∨ᶜ y)
+      ≤⟨ 𝐂-unit _ ⟩
+        ~ ~ 𝐂 (x ∨ᶜ y)
+      ≤⟨ ~-anti-mono (M.trans {!!} (𝐂-unit _)) ⟩
+        ~ ((~ 𝐂 x) ∧ᶜ (~ 𝐂 y))
+      ∎)
+      (M.residuated .proj₁ .to {!!})
+      where open PosetReasoning M.poset
+-}
+
 module bounded-lattice
     {_∨_ _∧_ : Op₂ M.Carrier} {⊤ ⊥ : M.Carrier}
     (isBoundedLattice : IsBoundedLattice _≈_ _≤_ _∨_ _∧_ ⊤ ⊥)
@@ -502,6 +585,12 @@ module BinaryOp
   --   2. Switch  : (P ⊗ Q) ⅋ R ⇒ P ⊗ (Q ⅋ R)
   --   3. Distrib : (P ⊓ Q) ⅋ R ⇒ (P ⅋ R) ⊓ (Q ⅋ R)
   --   4. Tidy    : I ⊓ I ⇒ I  or P ⊓ P ⇒ P
+
+  -- Dual of distrib:
+  --       (P ⊗ R) ⊔ (Q ⊗ R) ⇒ (P ⊔ Q) ⅋ R
+
+  --
+
 
   -- Logic of something? This is sound for midpoint as ⊓, I think.
   --   Is it possible to prove (P ⊓ Q) ⅋ (R ⊔ S) ⇒ (P ⅋ R) ⊓ (Q ⅋ S)
