@@ -75,7 +75,8 @@ import IPL.Completeness
 import IML.Completeness
 import NDL.Completeness
 import CK.Completeness
-import LL.Completeness
+import LL.SequentCalculus.Completeness
+import LL.DeepInference.Completeness
 
 import MIPL.Completeness2
 import IPL.Completeness2
