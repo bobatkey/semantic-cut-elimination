@@ -1,8 +1,11 @@
 {-# OPTIONS --postfix-projections --safe --without-K --cubical-compatible #-}
 
-open import Level
-open import Algebra
+open import Level using (suc; _⊔_; Lift; lift; lower)
+open import Algebra using (_DistributesOverˡ_; LeftIdentity; RightIdentity; Identity; Associative; Commutative; _DistributesOver_; Op₁; Op₂)
 open import Algebra.Ordered
+  using (IsPomagma; IsPosemigroup; IsPomonoid; IsCommutativePomonoid;
+         RightResidual; IsResiduatedCommutativePomonoid; ResiduatedCommutativePomonoid;
+         IsDuoidal; Entropy; _SubidempotentOn_; _SuperidempotentOn_)
 open import Algebra.Ordered.Consequences using (comm∧residual⇒residuated; supremum∧residuated⇒distrib)
 open import Function using (flip)
 open import Function.EquiInhabited using (_↔_)
@@ -13,6 +16,11 @@ open import Data.Unit as Unit using ()
 open import Relation.Binary using (Poset; Reflexive; Transitive; IsPartialOrder; IsPreorder; Monotonic₁; Monotonic₂; Minimum; Maximum)
 open import Relation.Binary.Construct.Core.Symmetric as SymCore using (SymCore)
 open import Relation.Binary.Lattice
+  using (Infimum; IsMeetSemilattice; MeetSemilattice; IsBoundedMeetSemilattice; BoundedMeetSemilattice;
+         Supremum; IsJoinSemilattice; JoinSemilattice; IsBoundedJoinSemilattice; BoundedJoinSemilattice;
+         IsLattice; IsBoundedLattice;
+         IsDistributiveLattice;
+         Exponential; IsHeytingAlgebra; HeytingAlgebra)
 open import Relation.Binary.PropositionalEquality as PropEq using (_≡_)
 import Relation.Binary.Construct.Flip.EqAndOrd as Flip
 open import Relation.Unary using (Pred; _⊆_)
@@ -163,12 +171,12 @@ open import Relation.Binary.Lattice.Properties.MeetSemilattice ∧-meetSemilatti
     ; ∧-comm      to ∧-comm
     )
 
-∧-⊤-isPosemigroup : IsPosemigroup _≈_ _≤_ _∧_
-∧-⊤-isPosemigroup = record
-  { isPomagma = record
-    { isPartialOrder = ≤-isPartialOrder
-    ; mono = ∧-monotonic
-    }
+∧-isPomagma : IsPomagma _≈_ _≤_ _∧_
+∧-isPomagma = record { isPartialOrder = ≤-isPartialOrder ; mono = ∧-monotonic }
+
+∧-isPosemigroup : IsPosemigroup _≈_ _≤_ _∧_
+∧-isPosemigroup = record
+  { isPomagma = ∧-isPomagma
   ; assoc = ∧-assoc
   }
 
@@ -201,7 +209,7 @@ open import Relation.Binary.Lattice.Properties.BoundedMeetSemilattice ∧-⊤-bo
 ∧-⊤-isCommutativePomonoid : IsCommutativePomonoid _≈_ _≤_ _∧_ ⊤
 ∧-⊤-isCommutativePomonoid = record
   { isPomonoid = record
-    { isPosemigroup = ∧-⊤-isPosemigroup
+    { isPosemigroup = ∧-isPosemigroup
     ; identity = ∧-⊤-identity
     }
   ; comm = ∧-comm
@@ -240,10 +248,27 @@ y≤x∨y .*≤* = inj₂
 ⊥-minimum : Minimum _≤_ ⊥
 ⊥-minimum F = mk-≤ λ ()
 
+∧-distribˡ-∨ : _DistributesOverˡ_ _≈_ _∧_ _∨_
+∧-distribˡ-∨ F G H .proj₁ .*≤* (Fx , inj₁ Gx) = inj₁ (Fx , Gx)
+∧-distribˡ-∨ F G H .proj₁ .*≤* (Fx , inj₂ Hx) = inj₂ (Fx , Hx)
+∧-distribˡ-∨ F G H .proj₂ =
+  ∨-least (∧-greatest x∧y≤x (≤-trans x∧y≤y x≤x∨y))
+          (∧-greatest x∧y≤x (≤-trans x∧y≤y y≤x∨y))
+
 ∨-⊥-isBoundedJoinSemilattice : IsBoundedJoinSemilattice _≈_ _≤_ _∨_ ⊥
 ∨-⊥-isBoundedJoinSemilattice = record
   { isJoinSemilattice = ∨-isJoinSemilattice
   ; minimum = ⊥-minimum
+  }
+
+joinSemilattice : JoinSemilattice _ _ _
+joinSemilattice = record
+  { isJoinSemilattice = ∨-isJoinSemilattice
+  }
+
+boundedJoinSemilattice : BoundedJoinSemilattice _ _ _
+boundedJoinSemilattice = record
+  { isBoundedJoinSemilattice = ∨-⊥-isBoundedJoinSemilattice
   }
 
 isLattice : IsLattice _≈_ _≤_ _∨_ _∧_
@@ -255,6 +280,10 @@ isBoundedLattice : IsBoundedLattice _≈_ _≤_ _∨_ _∧_ ⊤ ⊥
 isBoundedLattice .IsBoundedLattice.isLattice = isLattice
 isBoundedLattice .IsBoundedLattice.maximum = ⊤-maximum
 isBoundedLattice .IsBoundedLattice.minimum = ⊥-minimum
+
+isDistributiveLattice : IsDistributiveLattice _≈_ _≤_ _∨_ _∧_
+isDistributiveLattice .IsDistributiveLattice.isLattice = isLattice
+isDistributiveLattice .IsDistributiveLattice.∧-distribˡ-∨ = ∧-distribˡ-∨
 
 ------------------------------------------------------------------------------
 -- Construct a residuated pomonoid for presheaves

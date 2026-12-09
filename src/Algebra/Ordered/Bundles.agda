@@ -317,6 +317,10 @@ record ResiduatedCommutativePomonoid c ℓ₁ ℓ₂ : Set (suc (c ⊔ ℓ₁ �
     ; promonoid
     )
 
+  commutativePomonoid : CommutativePomonoid c ℓ₁ ℓ₂
+  commutativePomonoid =
+    record { isCommutativePomonoid = isCommutativePomonoid }
+
   commutativePromonoid : CommutativePromonoid c ℓ₁ ℓ₂
   commutativePromonoid =
     record { isCommutativePromonoid = isCommutativePromonoid }

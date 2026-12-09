@@ -899,14 +899,36 @@ record IsStarAutonomous (_⊗_ : Op₂ A) (ε : A) (¬ : A → A) : Set (a ⊔ �
       (w ⅋ y) ⅋ (x ⊗ z)    ∎
     where open PosetReasoning poset
 
-record IsClosureOp (M : Op₁ A) : Set (a ⊔ ℓ₂) where
+record IsClosureOp (M : Op₁ A) : Set (a ⊔ ℓ₁ ⊔ ℓ₂) where
   field
-    mono    : Monotonic₁ _≲_ _≲_ M
-    inflate : Inflationary M
-    closed  : Closed M
+    isPartialOrder : IsPartialOrder _≈_ _≲_
+    mono           : Monotonic₁ _≲_ _≲_ M
+    inflate        : Inflationary M
+    closed         : Closed M
 
-record IsStrongClosureOp (M : Op₁ A) (_∙_ : Op₂ A) : Set (a ⊔ ℓ₂) where
+  open IsPartialOrder isPartialOrder
+
+  cong : ∀ {x₁ x₂} → x₁ ≈ x₂ → M x₁ ≈ M x₂
+  cong x₁≈x₂ = antisym (mono (reflexive x₁≈x₂)) (mono (reflexive (Eq.sym x₁≈x₂)))
+
+  idem : ∀ {x} → M (M x) ≈ M x
+  idem = antisym (closed _) (inflate _)
+
+record IsStrongClosureOp (M : Op₁ A) (_∙_ : Op₂ A) : Set (a ⊔ ℓ₁ ⊔ ℓ₂) where
   field
+    isPomagma   : IsPomagma _∙_
     isClosureOp : IsClosureOp M
     strength    : ∀ {x y} → (x ∙ M y) ≲ M (x ∙ y)
   open IsClosureOp isClosureOp public
+  open IsPomagma isPomagma renaming (mono to ∙-mono) hiding (isPartialOrder)
+
+  strength-≈ : ∀ {x y} → M (x ∙ M y) ≈ M (x ∙ y)
+  strength-≈ {x} {y} = antisym
+    (begin
+      M (x ∙ M y)    ≤⟨ mono strength ⟩
+      M (M (x ∙ y))  ≤⟨ closed _ ⟩
+      M (x ∙ y)      ∎)
+    (begin
+      M (x ∙ y)      ≤⟨ mono (∙-mono refl (inflate _)) ⟩
+      M (x ∙ M y)    ∎)
+    where open PosetReasoning (record { isPartialOrder = isPartialOrder })

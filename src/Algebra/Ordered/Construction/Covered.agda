@@ -78,6 +78,7 @@ Complete-join (split s χ) = split s λ y p → Complete-join (χ y p)
 𝐂-isClosureOp .IsClosureOp.mono = 𝐂-mono
 𝐂-isClosureOp .IsClosureOp.inflate _ = 𝐂-unit
 𝐂-isClosureOp .IsClosureOp.closed x = 𝐂-join
+𝐂-isClosureOp .IsClosureOp.isPartialOrder = ≤-isPartialOrder
 
 ------------------------------------------------------------------------------
 
@@ -94,6 +95,7 @@ module StrongProduct (is-cover : ∀ {x y} c → P x c y → y ≤ᶜ x) where
   ∧-strength .*≤* {x} (x∈F , x∈𝐂G) = ∧-strength-lemma x∈F x∈𝐂G
 
   𝐂-isStrongClosureOp : IsStrongClosureOp _≈_ _≤_ 𝐂 _∧_
+  𝐂-isStrongClosureOp .IsStrongClosureOp.isPomagma = ∧-isPomagma
   𝐂-isStrongClosureOp .IsStrongClosureOp.isClosureOp = 𝐂-isClosureOp
   𝐂-isStrongClosureOp .IsStrongClosureOp.strength = ∧-strength
 

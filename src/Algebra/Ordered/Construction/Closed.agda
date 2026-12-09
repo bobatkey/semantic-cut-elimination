@@ -16,20 +16,11 @@ module Algebra.Ordered.Construction.Closed
    {c} {ℓ₁} {ℓ₂}
    (P : Poset c ℓ₁ ℓ₂)
    {𝐂} (𝐂-isClosureOp : IsClosureOp (P .Poset._≈_) (P .Poset._≤_) 𝐂)
-{-
-   {A : Set c} {_≈_ : Rel A ℓ₁} {_≤_ : Rel A ℓ₂}
-   {ε} {_∙_} (∙-ε-isPomonoid : IsCommutativePomonoid _≈_ _≤_ _∙_ ε)
-   {𝐂} (𝐂-isStrongClosureOp : IsStrongClosureOp _≈_ _≤_ 𝐂 _∙_)
--}
   where
 
 private
   module P = Poset P
   module C = IsClosureOp 𝐂-isClosureOp
-
--- private
---   module A = IsCommutativePomonoid ∙-ε-isPomonoid
---   module C = IsStrongClosureOp 𝐂-isStrongClosureOp
 
 record Elt : Set (c ⊔ℓ ℓ₂) where
   field
@@ -85,86 +76,6 @@ poset .Poset.isPartialOrder = ≤-isPartialOrder
 
 
 {-
-------------------------------------------------------------------------------
--- Monoidal Structure, given a strength.
-
--- Alternatively, we can have 𝐂 (x ∙ y) ≤ 𝐂 x ∙ 𝐂 y, which also yields
--- a closed structure.
-
-𝐂-cong : ∀ {x₁ x₂} → x₁ ≈ x₂ → 𝐂 x₁ ≈ 𝐂 x₂
-𝐂-cong ϕ = A.antisym (C.mono (A.reflexive ϕ)) (C.mono (A.reflexive (A.Eq.sym ϕ)))
-
-𝐂-strength' : ∀ {x y} → (𝐂 x ∙ y) ≤ 𝐂 (x ∙ y)
-𝐂-strength' {x} {y} = begin
-    𝐂 x ∙ y   ≈⟨ A.comm _ _ ⟩
-    y ∙ 𝐂 x   ≤⟨ C.strength ⟩
-    𝐂 (y ∙ x) ≤⟨ C.mono (A.reflexive (A.comm _ _)) ⟩
-    𝐂 (x ∙ y) ∎
-  where open PosetReasoning (record { isPartialOrder = A.isPartialOrder })
-
-𝐂-monoidal : ∀ {x y} → (𝐂 x ∙ 𝐂 y) ≤ 𝐂 (x ∙ y)
-𝐂-monoidal {x} {y} = begin
-    𝐂 x ∙ 𝐂 y     ≤⟨ 𝐂-strength' ⟩
-    𝐂 (x ∙ 𝐂 y)   ≤⟨ C.mono C.strength ⟩
-    𝐂 (𝐂 (x ∙ y)) ≤⟨ C.closed _ ⟩
-    𝐂 (x ∙ y)     ∎
-  where open PosetReasoning (record { isPartialOrder = A.isPartialOrder })
-
-_⊗_ : Elt → Elt → Elt
-(X ⊗ Y) .elt = 𝐂 (X .elt ∙ Y .elt)
-(X ⊗ Y) .closed = C.closed _
-
-𝟙 : Elt
-𝟙 = η ε
-
-⊗-mono : Monotonic₂ _≤_ _≤_ _≤_ _⊗_
-⊗-mono x₁≤x₂ y₁≤y₂ .*≤* = C.mono (A.mono (x₁≤x₂ .*≤*) (y₁≤y₂ .*≤*))
-
-⊗-assoc : Associative _≃_ _⊗_
-⊗-assoc x y z .*≃* = A.antisym
-  (begin
-    𝐂 (𝐂 (x .elt ∙ y .elt) ∙ z .elt)    ≤⟨ C.mono 𝐂-strength' ⟩
-    𝐂 (𝐂 ((x .elt ∙ y .elt) ∙ z .elt))  ≤⟨ C.mono (C.mono (A.reflexive (A.assoc _ _ _))) ⟩
-    𝐂 (𝐂 (x .elt ∙ (y .elt ∙ z .elt)))  ≤⟨ C.closed _ ⟩
-    𝐂 (x .elt ∙ (y .elt ∙ z .elt))       ≤⟨ C.mono (A.mono A.refl (C.inflate _)) ⟩
-    𝐂 (x .elt ∙ 𝐂 (y .elt ∙ z .elt))    ∎)
-  (begin
-    𝐂 (x .elt ∙ 𝐂 (y .elt ∙ z .elt))    ≤⟨ C.mono C.strength ⟩
-    𝐂 (𝐂 (x .elt ∙ (y .elt ∙ z .elt)))  ≤⟨ C.closed _ ⟩
-    𝐂 (x .elt ∙ (y .elt ∙ z .elt))       ≤⟨ C.mono (A.reflexive (A.Eq.sym (A.assoc _ _ _))) ⟩
-    𝐂 ((x .elt ∙ y .elt) ∙ z .elt)       ≤⟨ C.mono (A.mono (C.inflate _) A.refl) ⟩
-    𝐂 (𝐂 (x .elt ∙ y .elt) ∙ z .elt)    ∎)
-  where open PosetReasoning (record { isPartialOrder = A.isPartialOrder })
-
-{-
-⊗-identityˡ : LeftIdentity _≃_ 𝟙 _⊗_
-⊗-identityˡ X .*≃* = begin
-    𝐂 (𝐂 ε ∙ X .elt) ≈⟨ {!!} ⟩
-    𝐂 (ε ∙ X .elt)   ≈⟨ 𝐂-cong (A.identityˡ _) ⟩
-    𝐂 (X .elt)        ≈⟨ ≈-closed X ⟩
-    X .elt
-  ∎
-  where open SetoidReasoning (record { isEquivalence = A.isEquivalence })
-
-⊗-identityʳ : RightIdentity _≃_ 𝟙 _⊗_
-⊗-identityʳ X .*≃* = begin
-    𝐂 (X .elt ∙ 𝐂 ε) ≈⟨ {!!} ⟩
-    𝐂 (X .elt ∙ ε)   ≈⟨ 𝐂-cong (A.identityʳ _) ⟩
-    𝐂 (X .elt)        ≈⟨ ≈-closed X ⟩
-    X .elt
-  ∎
-  where open SetoidReasoning (record { isEquivalence = A.isEquivalence })
--}
-
-⊗-comm : Commutative _≃_ _⊗_
-⊗-comm X Y .*≃* = 𝐂-cong (A.comm _ _)
-
-⊗-isPomagma : IsPomagma _≃_ _≤_ _⊗_
-⊗-isPomagma = record { isPartialOrder = ≤-isPartialOrder ; mono = ⊗-mono }
-
-⊗-isPosemigroup : IsPosemigroup _≃_ _≤_ _⊗_
-⊗-isPosemigroup = record { isPomagma = ⊗-isPomagma ; assoc = ⊗-assoc }
-
 
 module _ {_-∙_} (-∙-residual : RightResidual _≤_ _∙_ _-∙_) where
 
