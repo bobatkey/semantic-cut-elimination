@@ -554,16 +554,79 @@ module bounded-lattice
 ------------------------------------------------------------------------------
 -- Additional operators
 
+module MonoidalBinOp
+    {_□_ : Op₂ M.Carrier}
+    (□-mono : Monotonic₂ _≤_ _≤_ _≤_ _□_)
+    (□-unit : ε ≤ ε □ ε)
+    (□-mult : ∀ {w x y z} → (w □ x) ∙ (y □ z) ≤ (w ∙ y) □ (x ∙ z))
+  where
+
+  _⊓_ : Elt → Elt → Elt
+  X ⊓ Y = η (X .elem □ Y .elem)
+
+  η-preserve-⊓ : ∀ {x y} → η (x □ y) ⊑ (η x ⊓ η y)
+  η-preserve-⊓ .*⊑* = 𝐂-mono (□-mono (𝐂-unit _) (𝐂-unit _))
+
+  ⊓-mono : Monotonic₂ _⊑_ _⊑_ _⊑_ _⊓_
+  ⊓-mono X₁≤X₂ Y₁≤Y₂ = η-mono (□-mono (X₁≤X₂ .*⊑*) (Y₁≤Y₂ .*⊑*))
+
+  ⊓-unit : 𝟙 ⊑ 𝟙 ⊓ 𝟙
+  ⊓-unit .*⊑* = 𝐂-mono (M.trans □-unit (□-mono (𝐂-unit _) (𝐂-unit _)))
+
+  ⊓-mult : ∀ {W X Y Z} → (W ⊓ X) ⊗ (Y ⊓ Z) ⊑ ((W ⊗ Y) ⊓ (X ⊗ Z))
+  ⊓-mult {W} {X} {Y} {Z} .*⊑* = begin
+      𝐂 (𝐂 (W .elem □ X .elem) ∙ 𝐂 (Y .elem □ Z .elem))
+    ≤⟨ 𝐂-mono 𝐂-strong ⟩
+      𝐂 (𝐂 (𝐂 (W .elem □ X .elem) ∙ (Y .elem □ Z .elem)))
+    ≤⟨ 𝐂-mono (𝐂-mono 𝐂-strong') ⟩
+      𝐂 (𝐂 (𝐂 ((W .elem □ X .elem) ∙ (Y .elem □ Z .elem))))
+    ≤⟨ 𝐂-mono 𝐂-join ⟩
+      𝐂 (𝐂 ((W .elem □ X .elem) ∙ (Y .elem □ Z .elem)))
+    ≤⟨ 𝐂-join ⟩
+      𝐂 ((W .elem □ X .elem) ∙ (Y .elem □ Z .elem))
+    ≤⟨ 𝐂-mono □-mult ⟩
+      𝐂 ((W .elem ∙ Y .elem) □ (X .elem ∙ Z .elem))
+    ≤⟨ 𝐂-mono (□-mono (𝐂-unit _) (𝐂-unit _)) ⟩
+      𝐂 (𝐂 (W .elem ∙ Y .elem) □ 𝐂 (X .elem ∙ Z .elem))
+    ∎
+    where open PosetReasoning M.poset
+
+  ⊓-duplicate : (∀ {x} → x ≤ (x □ x)) → ∀ {X} → X ⊑ (X ⊓ X)
+  ⊓-duplicate □-dup {X} .*⊑* = begin
+      X .elem
+    ≤⟨ □-dup ⟩
+      X .elem □ X .elem
+    ≤⟨ 𝐂-unit _ ⟩
+      𝐂 (X .elem □ X .elem)
+    ∎
+    where open PosetReasoning M.poset
+
+  ⊓-merge : (∀ {x} → (x □ x) ≤ x) → ∀ {X} → (X ⊓ X) ⊑ X
+  ⊓-merge □-merge {X} .*⊑* = begin
+      𝐂 (X .elem □ X .elem)
+    ≤⟨ 𝐂-mono □-merge ⟩
+      𝐂 (X .elem)
+    ≈⟨ X .closed ⟩
+      X .elem
+    ∎
+    where open PosetReasoning M.poset
+
 module BinaryOp
-    (_□M_ : Op₂ M.Carrier)
-    (□M-mono : ∀ {x₁ x₂ y₁ y₂} → x₁ ≤ x₂ → y₁ ≤ y₂ → x₁ □M y₁ ≤ x₂ □M y₂)
+    {_□M_       : Op₂ M.Carrier}
+    (□M-mono    : ∀ {x₁ x₂ y₁ y₂} → x₁ ≤ x₂ → y₁ ≤ y₂ → x₁ □M y₁ ≤ x₂ □M y₂)
     (□M-distrib : ∀ {x y z} → x ∙ (y □M z) ≤ (x ∙ y) □M (x ∙ z))
-    (□M-monoidal : ∀ {x₁ x₂ y₁ y₂} → (x₁ □M x₂) ∙ (y₁ □M y₂) ≤ (x₁ ∙ y₁) □M (x₂ ∙ y₂))
+    (□M-tidy    : ε □M ε ≤ ε)
   where
 
   -- This is the weak disjunction
   _⊔_ : Elt → Elt → Elt
   (X ⊔ Y) = η (X .elem □M Y .elem)
+
+  ⊔-mono : Monotonic₂ _⊑_ _⊑_ _⊑_ _⊔_
+  ⊔-mono X₁≤X₂ Y₁≤Y₂ = η-mono (□M-mono (X₁≤X₂ .*⊑*) (Y₁≤Y₂ .*⊑*))
+
+  -- η-⊔ : ∀ {x y} → η (x □M y) ⊑ (η x ⊔ η y)
+  -- η-⊔ .*⊑* = {!!}
 
 {-
   -- Need P ≤ (P □M Q) and Q ≤ (P □M Q) and ⟘ □M ⟘ ≤ ⟘
@@ -642,8 +705,9 @@ module BinaryOp
   -- This gives two logics that are somewhat canonical, and have
   -- readings as 'midpoint' and 'addition'.
 
-  ⊔-monoidal : ∀ {X₁ X₂ Y₁ Y₂} → (X₁ ⊔ X₂) ⊗ (Y₁ ⊔ Y₂) ⊑ (X₁ ⊗ Y₁) ⊔ (X₂ ⊗ Y₂)
-  ⊔-monoidal .*⊑* =
+  ⊔-monoidal : (∀ {x₁ x₂ y₁ y₂} → (x₁ □M x₂) ∙ (y₁ □M y₂) ≤ (x₁ ∙ y₁) □M (x₂ ∙ y₂)) →
+               ∀ {X₁ X₂ Y₁ Y₂} → (X₁ ⊔ X₂) ⊗ (Y₁ ⊔ Y₂) ⊑ (X₁ ⊗ Y₁) ⊔ (X₂ ⊗ Y₂)
+  ⊔-monoidal □M-monoidal .*⊑* =
     M.trans (𝐂-mono 𝐂-strong)
     (M.trans (𝐂-mono (𝐂-mono 𝐂-strong'))
     (M.trans 𝐂-join
@@ -651,14 +715,45 @@ module BinaryOp
     (M.trans (𝐂-mono □M-monoidal)
     (𝐂-mono (□M-mono (𝐂-unit _) (𝐂-unit _)))))))
 
+{-
+  -- This isn't true!? unless it comes from monoidality?
+  ⊔-assoc : (∀ {x y z} → ((x □M y) □M z) ≤ (x □M (y □M z))) →
+            ∀ {X Y Z} → ((X ⊔ Y) ⊔ Z) ⊑ (X ⊔ (Y ⊔ Z))
+  ⊔-assoc □-assoc {X} {Y} {Z} .*⊑* = begin
+      𝐂 (𝐂 (X .elem □M Y .elem) □M Z .elem)
+    ≤⟨ {!!} ⟩
+      𝐂 (X .elem □M 𝐂 (Y .elem □M Z .elem))
+    ∎
+    where open PosetReasoning M.poset
+-}
+
   contract : (∀ {x} → (x □M x) ≤ x) → ∀ {X} → (X ⊔ X) ⊑ X
   contract c {X} .*⊑* = M.trans (𝐂-mono c) (M.reflexive (X .closed))
 
   expand : (∀ {x} → x ≤ (x □M x)) → ∀ {X} → X ⊑ (X ⊔ X)
   expand exp .*⊑* = M.trans exp (𝐂-unit _)
 
-  □-distrib : ∀ {X Y Z} → X ⊗ (Y ⊔ Z) ⊑ (X ⊗ Y) ⊔ (X ⊗ Z)
-  □-distrib .*⊑* =
+  ⊓-monoidal-unit : ε ≤ (ε □M ε) → 𝟙 ⊑ 𝟙 ⊔ 𝟙
+  ⊓-monoidal-unit □-monoidal-unit .*⊑* =
+    ~-anti-mono (~-anti-mono (M.trans □-monoidal-unit (□M-mono (𝐂-unit _) (𝐂-unit _))))
+
+  ⊔-tidy : ε ≈ ⟘ → 𝟙 ⊔ 𝟙 ⊑ 𝟙
+  ⊔-tidy ε≈⟘ .*⊑* = ~-anti-mono (~-anti-mono (M.trans (□M-mono help help) □M-tidy))
+    where open PosetReasoning M.poset
+          help : (ε ⊸ ⟘) ⊸ ⟘ ≤ ε
+          help = begin
+              (ε ⊸ ⟘) ⊸ ⟘
+            ≈˘⟨ M.identity .proj₂ _ ⟩
+              ((ε ⊸ ⟘) ⊸ ⟘) ∙ ε
+            ≤⟨ M.mono (M.anti-monoʳ (M.anti-monoʳ M.refl (M.reflexive ε≈⟘)) (M.reflexive (M.Eq.sym ε≈⟘)))
+                      (M.residualʳ .to (M.reflexive (M.identity .proj₁ ε))) ⟩
+              ((ε ⊸ ε) ⊸ ε) ∙ (ε ⊸ ε)
+            ≤⟨ M.evalˡ ⟩
+              ε
+            ∎
+
+  ⊔-distrib : ∀ {X Y Z} → X ⊗ (Y ⊔ Z) ⊑ (X ⊗ Y) ⊔ (X ⊗ Z)
+  ⊔-distrib .*⊑* =
     M.trans (𝐂-mono 𝐂-strong)
     (M.trans 𝐂-join
     (M.trans (𝐂-mono □M-distrib)

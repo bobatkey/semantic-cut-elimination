@@ -681,6 +681,116 @@ module DayCommutative
     η-preserve-！ : ∀ {x} → x ≤ᶜ εᶜ → x ≤ᶜ (x ∙ᶜ x) → η x ≤ ！ (η x)
     η-preserve-！ {x} x≤ε x≤xx .*≤* {y} (lift y≤x) = x , y≤x , x≤ε , x≤xx , lift C.refl
 
+  module MonoidalUnaryOperator
+    (R : Carrier → Carrier → Set (c ⊔ ℓ₂))
+    (≤-R : ∀ {x y z} → x ≤ᶜ y → R y z → R x z)
+    (R-unit : R εᶜ εᶜ)
+    (R-mult : ∀ {x y y' z z'} → x ≤ᶜ (y ∙ᶜ z) → R y y' → R z z' → R x (y' ∙ᶜ z'))
+    where
+
+    □ : LowerSet → LowerSet
+    □ F .ICarrier x = Σ[ z ∈ Carrier ] (R x z × F .ICarrier z)
+    □ F .≤-closed x≤y (z , Ryz , Fz) = z , ≤-R x≤y Ryz , Fz
+
+    □-mono : F ≤ G → □ F ≤ □ G
+    □-mono F≤G .*≤* (z , Rxz , Fz) = z , Rxz , F≤G .*≤* Fz
+
+    □-monoidal-unit : ε ≤ □ ε
+    □-monoidal-unit .*≤* {x} (lift x≤ε) = εᶜ , ≤-R x≤ε R-unit , lift C.refl
+
+    □-monoidal-mult : □ F ∙ □ G ≤ □ (F ∙ G)
+    □-monoidal-mult .*≤* {x} (y , z , x≤y∙z , (y' , Ryy' , Fy') , (z' , Rzz' , Fz')) =
+      y' ∙ᶜ z' , R-mult x≤y∙z Ryy' Rzz' , (y' , z' , C.refl , Fy' , Fz')
+
+  -- Complete a prooperator to be monoidal
+  module MonoidalCompletion
+    (R : Carrier → Carrier → Set (c ⊔ ℓ₂))
+    (≤-R : ∀ {x y z} → x ≤ᶜ y → R y z → R x z)
+    where
+
+    data Completion : Carrier → Carrier → Set (c ⊔ ℓ₂) where
+      unit : ∀ {x} → x ≤ᶜ εᶜ → Completion x εᶜ
+      pair : ∀ {x y y' z z'} → x ≤ᶜ (y ∙ᶜ z) → Completion y y' → Completion z z' → Completion x (y' ∙ᶜ z')
+      incl : ∀ {x y} → R x y → Completion x y
+
+    ≤-Completion : ∀ {x y z} → x ≤ᶜ y → Completion y z → Completion x z
+    ≤-Completion x≤y (unit y≤ε) = unit (C.trans x≤y y≤ε)
+    ≤-Completion x≤y (pair y≤u∙v Cuu' Cvv') = pair (C.trans x≤y y≤u∙v) Cuu' Cvv'
+    ≤-Completion x≤y (incl x) = incl (≤-R x≤y x)
+
+    Completion-unit : Completion εᶜ εᶜ
+    Completion-unit = unit C.refl
+
+    Completion-mult : ∀ {x y y' z z'} →
+       x ≤ᶜ (y ∙ᶜ z) → Completion y y' → Completion z z' →
+       Σ[ x' ∈ Carrier ] (Completion x x' × x' ≤ᶜ (y' ∙ᶜ z'))
+    Completion-mult x≤y∙z Cyy' Czz' = _ , pair x≤y∙z Cyy' Czz' , C.refl
+
+  module MonoidalBinaryOperator
+    (R : Carrier → Carrier → Carrier → Set (c ⊔ ℓ₂))
+    (≤-R : ∀ {x y z₁ z₂} → x ≤ᶜ y → R y z₁ z₂ → R x z₁ z₂)
+    (R-unit : R εᶜ εᶜ εᶜ)
+    (R-mult : ∀ {x z₁ z₂ z₁₁ z₁₂ z₂₁ z₂₂} → x ≤ᶜ (z₁ ∙ᶜ z₂) → R z₁ z₁₁ z₁₂ → R z₂ z₂₁ z₂₂ → R x (z₁₁ ∙ᶜ z₂₁) (z₁₂ ∙ᶜ z₂₂))
+    where
+
+    _□_ : LowerSet → LowerSet → LowerSet
+    (F □ G) .ICarrier x = Σ[ z₁ ∈ Carrier ] Σ[ z₂ ∈ Carrier ] (R x z₁ z₂ × F .ICarrier z₁ × G .ICarrier z₂)
+    (F □ G) .≤-closed x≤y (z₁ , z₂ , Ryz₁z₂ , Fz₁ , Gz₂) = z₁ , z₂ , ≤-R x≤y Ryz₁z₂ , Fz₁ , Gz₂
+
+    □-mono : Monotonic₂ _≤_ _≤_ _≤_ _□_
+    □-mono F₁≤G₁ F₂≤G₂ .*≤* (z₁ , z₂ , Rxz₁z₂ , F₁z₁ , F₂z₂) = z₁ , z₂ , Rxz₁z₂ , F₁≤G₁ .*≤* F₁z₁ , F₂≤G₂ .*≤* F₂z₂
+
+    □-unit : ε ≤ ε □ ε
+    □-unit .*≤* {x} (lift x≤ε) = εᶜ , εᶜ , ≤-R x≤ε R-unit , lift C.refl , lift C.refl
+
+    □-mult : (F₁ □ F₂) ∙ (G₁ □ G₂) ≤ (F₁ ∙ G₁) □ (F₂ ∙ G₂)
+    □-mult .*≤* {x} (z₁ , z₂ , x≤z₁z₂ , (z₁₁ , z₁₂ , R₁ , ϕ₁ , ϕ₂) , (z₂₁ , z₂₂ , R₂ , ψ₁ , ψ₂)) =
+      z₁₁ ∙ᶜ z₂₁ , z₁₂ ∙ᶜ z₂₂ , R-mult x≤z₁z₂ R₁ R₂ ,
+      (z₁₁ , z₂₁ , C.refl , ϕ₁ , ψ₁) ,
+      (z₁₂ , z₂₂ , C.refl , ϕ₂ , ψ₂)
+
+    □-idem : (∀ {x} → R x x x) → F ≤ F □ F
+    □-idem R-idem .*≤* Fx = _ , _ , R-idem , Fx , Fx
+
+    -- Need closure of elements under _□_!
+    -- □-merge : F □ F ≤ F
+    -- □-merge .*≤* {z} (x , y , z≤x□y , Fx , Fy) = {!!}
+
+    □-project₁ : (∀ {x y z} → R x y z → x ≤ᶜ y) → F □ G ≤ F
+    □-project₁ {F} {G} p₁ .*≤* {x} (y , z , Rxyz , Fy , Gz) = F .≤-closed (p₁ Rxyz) Fy
+
+    □-project₂ : (∀ {x y z} → R x y z → x ≤ᶜ z) → F □ G ≤ G
+    □-project₂ {F} {G} p₂ .*≤* {x} (y , z , Rxyz , Fy , Gz) = G .≤-closed (p₂ Rxyz) Gz
+
+  module MonoidalCompletion-Binary
+    (R : Carrier → Carrier → Carrier → Set (c ⊔ ℓ₂))
+    (≤-R : ∀ {x y z₁ z₂} → x ≤ᶜ y → R y z₁ z₂ → R x z₁ z₂)
+    where
+
+    data Completion : Carrier → Carrier → Carrier → Set (c ⊔ ℓ₂) where
+      unit : ∀ {x} → x ≤ᶜ εᶜ → Completion x εᶜ εᶜ
+      pair : ∀ {x z₁ z₂ z₁₁ z₁₂ z₂₁ z₂₂} → x ≤ᶜ z₁ ∙ᶜ z₂ → Completion z₁ z₁₁ z₁₂ → Completion z₂ z₂₁ z₂₂ → Completion x (z₁₁ ∙ᶜ z₂₁) (z₁₂ ∙ᶜ z₂₂)
+      incl : ∀ {x z₁ z₂} → R x z₁ z₂ → Completion x z₁ z₂
+
+    ≤-Completion : ∀ {x y z₁ z₂} → x ≤ᶜ y → Completion y z₁ z₂ → Completion x z₁ z₂
+    ≤-Completion x≤y (unit y≤ε) = unit (C.trans x≤y y≤ε)
+    ≤-Completion x≤y (pair y≤z₁z₂ c₁ c₂) = pair (C.trans x≤y y≤z₁z₂) c₁ c₂
+    ≤-Completion x≤y (incl Ryz₁z₂) = incl (≤-R x≤y Ryz₁z₂)
+
+    Completion-unit : Completion εᶜ εᶜ εᶜ
+    Completion-unit = unit C.refl
+
+    Completion-mult : ∀ {x z₁ z₂ z₁₁ z₁₂ z₂₁ z₂₂} → x ≤ᶜ (z₁ ∙ᶜ z₂) → Completion z₁ z₁₁ z₁₂ → Completion z₂ z₂₁ z₂₂ → Completion x (z₁₁ ∙ᶜ z₂₁) (z₁₂ ∙ᶜ z₂₂)
+    Completion-mult = pair
+
+    Completion-idem : (∀ {x} → R x x x) → ∀ {x} → Completion x x x
+    Completion-idem R-idem = incl R-idem
+
+    Completion-project₁ : (∀ {x y z} → R x y z → x ≤ᶜ y) → ∀ {x y z} → Completion x y z → x ≤ᶜ y
+    Completion-project₁ p₁ (unit x) = x
+    Completion-project₁ p₁ (pair x c c₁) = C.trans x (Mon.mono (Completion-project₁ p₁ c) (Completion-project₁ p₁ c₁))
+    Completion-project₁ p₁ (incl x) = p₁ x
+
   module Exp (！ᶜ : Op₁ Carrier)
       (！ᶜ-discard   : ∀ {x} → ！ᶜ x ≤ᶜ εᶜ)
       (！ᶜ-duplicate : ∀ {x} → ！ᶜ x ≤ᶜ (！ᶜ x ∙ᶜ ！ᶜ x))
@@ -756,6 +866,45 @@ module DayCommutative
       η-preserve-！⁻¹ : ∀ {x} → ！ (η x) ≤ η (！ᶜ x)
       η-preserve-！⁻¹ {x} .*≤* {z} (z' , z≤z' , !z' , lift z'≤x) =
         lift (C.trans z≤z' (C.trans (!-context-lemma !z') (！ᶜ-mono z'≤x)))
+
+  module Distributive {_□ᶜ_ : Carrier → Carrier → Carrier}
+       (□ᶜ-mono : Monotonic₂ _≤ᶜ_ _≤ᶜ_ _≤ᶜ_ _□ᶜ_)
+       (□ᶜ-distrib : ∀ {x y z} → (x ∙ᶜ (y □ᶜ z)) ≤ᶜ ((x ∙ᶜ y) □ᶜ (x ∙ᶜ z)))
+       (□ᶜ-tidy    : εᶜ □ᶜ εᶜ ≤ᶜ εᶜ)
+--       (□ᶜ-idem    : ∀ {x} → x □ᶜ x ≤ᶜ x)
+     where
+
+    -- Given another binary operator on Carrier, satisfying
+    -- distributivity and contraction, we get an operator on the Day
+    -- monoid satisfying these too.
+
+    _□_ : LowerSet → LowerSet → LowerSet
+    (F □ G) .ICarrier z = Σ[ x ∈ Carrier ] Σ[ y ∈ Carrier ] (z ≤ᶜ x □ᶜ y × F .ICarrier x × G .ICarrier y)
+    (F □ G) .≤-closed z₁≤z₂ (x , y , z₂≤xy , Fx , Gy) = x , y , C.trans z₁≤z₂ z₂≤xy , Fx , Gy
+
+    □-mono : Monotonic₂ _≤_ _≤_ _≤_ _□_
+    □-mono F₁≤F₂ G₁≤G₂ .*≤* (x , y , z≤xy , F₁x , G₁y) =
+      x , y , z≤xy , F₁≤F₂ .*≤* F₁x , G₁≤G₂ .*≤* G₁y
+
+    □-distrib : ∀ {F G H} → (F ∙ (G □ H)) ≤ ((F ∙ G) □ (F ∙ H))
+    □-distrib {F} {G} {H} .*≤* {z} (x , y , z≤x∙y , Fx , y₁ , y₂ , y≤y₁□y₂ , Gy₁ , Hy₂) =
+      x ∙ᶜ y₁ , x ∙ᶜ y₂ ,
+      C.trans z≤x∙y (C.trans (Mon.mono C.refl y≤y₁□y₂) □ᶜ-distrib) ,
+      (x , y₁ , C.refl , Fx , Gy₁) ,
+      (x , y₂ , C.refl , Fx , Hy₂)
+
+    □-tidy : ε □ ε ≤ ε
+    □-tidy .*≤* {z} (x , y , z≤x□y , lift x≤ε , lift y≤ε) .lower =
+      C.trans z≤x□y (C.trans (□ᶜ-mono x≤ε y≤ε) □ᶜ-tidy)
+
+    -- FIXME: this requires that all LowerSets are closed under _□ᶜ_,
+    -- as in Ideal.agda. Would this interfere with the closure under
+    -- _&_? Maybe not? Might be best to use the Closed.agda setup with
+    -- a custom closure operator.
+
+    -- □-idem : ∀ {F} → F □ F ≤ F
+    -- □-idem {F} .*≤* {z} (x , y , z≤x□y , Fx , Fy) =
+    --   F .≤-closed z≤x□y {!!}
 
   module Dagger0 where
     † : LowerSet → LowerSet
