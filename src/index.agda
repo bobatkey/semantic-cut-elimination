@@ -71,15 +71,15 @@ import Relation.Binary.Construct.Core.Symmetric
 
 -- Some other logics
 import MIPL.Completeness
+import MIPL.Completeness2
 import IPL.Completeness
+import IPL.Completeness2
 import IML.Completeness
+import IML.Completeness2
 import NDL.Completeness
+import NDL.Completeness2
 import CK.Completeness
+import CK.Completeness2
 import LL.SequentCalculus.Completeness
 import LL.DeepInference.Completeness
-
-import MIPL.Completeness2
-import IPL.Completeness2
-import IML.Completeness2
-import NDL.Completeness2
-import CK.Completeness2
+import QLL.DeepInference.Completeness

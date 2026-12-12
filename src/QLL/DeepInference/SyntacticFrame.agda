@@ -137,6 +137,7 @@ syntacticFrame = record
                   { isCommutativePomonoid = ⅋-isCommutativePomonoid
                   ; atom = λ a → `- a
                   ; _⊓_ = _`⊔_
+                  ; ⊓-idem = λ {x} → `basic `idem step stop
                   -- ; ⊓-mono = `⊓-mono
                   -- ; ⊓-distrib = λ {x} {y} {z} → `basic `distrib-⊓ step stop
                   -- ; ⊓-tidy = `basic `tidy-⊓ step stop

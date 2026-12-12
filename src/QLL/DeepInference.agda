@@ -34,6 +34,8 @@ data _⟶ᵇ_ : formula → formula → Set a where
 
   `medial-⊓  : ∀ {P Q R S} →
                 (P `⊓ Q) `⅋ (R `⊔ S) ⟶ᵇ (P `⅋ R) `⊓ (Q `⅋ S)
+  `idem      : ∀ {P} →
+                P ⟶ᵇ (P `⊔ P)
 
 -- Contextualised proof steps
 data _⟶_ : formula → formula → Set a where

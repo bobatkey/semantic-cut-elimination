@@ -37,6 +37,7 @@ record LLModel c ℓ₁ ℓ₂ : Set (a ⊔ˡ suc (c ⊔ˡ ℓ₁ ⊔ˡ ℓ₂))
     ⊓-mono : Monotonic₂ _≤_ _≤_ _≤_ _⊓_
     ⊓-monoidal-mult : ∀ {w x y z} → ((w ⊓ x) ⊗ (y ⊓ z)) ≤ ((w ⊗ y) ⊓ (x ⊗ z))
     ⊓-monoidal-unit : I ≤ (I ⊓ I)
+    ⊓-idem : ∀ {x} → x ≤ (x ⊓ x)
 --    distrib-⊔ : ∀ {x y z} → (x ⊗ (y ⊔ z)) ≤ ((x ⊗ y) ⊔ (x ⊗ z))
 
   ⊓-cong : ∀ {x₁ x₂ y₁ y₂} → x₁ ≈ x₂ → y₁ ≈ y₂ → (x₁ ⊓ y₁) ≈ (x₂ ⊓ y₂)
@@ -88,6 +89,16 @@ record LLModel c ℓ₁ ℓ₂ : Set (a ⊔ˡ suc (c ⊔ˡ ℓ₁ ⊔ˡ ℓ₂))
     ≈˘⟨ ¬-involutive _ ⟩
       ¬ (¬ (w ⊓ y))
     ∎)) (reflexive (⅋-comm _ _))
+    where open PosetReasoning poset
+
+  ⊔-idem : ∀ {x} → (x ⊔ x) ≤ x
+  ⊔-idem {x} = begin
+      ¬ ((¬ x) ⊓ (¬ x))
+    ≤⟨ ¬-mono ⊓-idem ⟩
+      ¬ (¬ x)
+    ≈⟨ ¬-involutive _ ⟩
+      x
+    ∎
     where open PosetReasoning poset
 
 {-

@@ -33,6 +33,7 @@ record LLFrame c ℓ₁ ℓ₂ : Set (a ⊔ suc (c ⊔ ℓ₁ ⊔ ℓ₂)) where
     atom    : Atom → Carrier
 
     _⊓_       : Carrier → Carrier → Carrier
+    ⊓-idem    : ∀ {x} → x ≤ (x ⊓ x)
     -- ⊓-mono    : Monotonic₂ _≤_ _≤_ _≤_ _⊓_
     -- ⊓-distrib : ∀ {x y z} → (x ∙ (y ⊓ z)) ≤ ((x ∙ y) ⊓ (x ∙ z))
     -- ⊓-tidy    : (ε ⊓ ε) ≤ ε
@@ -85,6 +86,7 @@ module _ {c} {ℓ₁} {ℓ₂} (F : LLFrame c ℓ₁ ℓ₂) where
   model .LLModel.⊓-mono = SuLa.⊓-mono
   model .LLModel.⊓-monoidal-unit = SuLa.⊓-unit
   model .LLModel.⊓-monoidal-mult {w} {x} {y} {z} = SuLa.⊓-mult {w} {x} {y} {z}
+  model .LLModel.⊓-idem = SuLa.⊓-duplicate (MD.□-idem (MC.Completion-idem (lift F.⊓-idem)))
   -- model .LLModel._⊔_ = ? -- SuLa._⊔_
   -- model .LLModel.⊔-mono = ? -- SuLa.⊔-mono
   -- model .LLModel.distrib-⊔ {x} {y} {z} = SuLa.⊔-distrib {x} {y} {z}

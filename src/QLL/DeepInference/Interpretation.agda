@@ -43,6 +43,7 @@ Prfᵇ⟦ `tidy ⟧ = ∧-greatest refl refl
 -- Prfᵇ⟦ `distrib-⊓ ⟧ = distrib-⊓
 Prfᵇ⟦ `tidy-⊓ ⟧ = ⊓-monoidal-unit
 Prfᵇ⟦ `medial-⊓ ⟧ = ⊓-⊔-interact
+Prfᵇ⟦ `idem ⟧ = ⊔-idem
 
 Prfˢ⟦_⟧ : ∀ {P Q} → P ⟶ Q → Fm⟦ Q ⟧ ≤ Fm⟦ P ⟧
 Prfˢ⟦ `equiv x ⟧ = reflexive (Eq.sym Eq⟦ x ⟧)
