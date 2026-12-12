@@ -25,7 +25,7 @@ data _⟶ᵇ_ : formula → formula → Set a where
   `right   : ∀ {P Q} →
                (P `⊕ Q) ⟶ᵇ Q
   `distrib : ∀ {P Q R} →
-               (P `⅋ (Q `& R)) ⟶ᵇ ((P `⅋ Q) `& (P `⅋ R))
+               P `⅋ (Q `& R) ⟶ᵇ (P `⅋ Q) `& (P `⅋ R)
   `tidy    : `I `& `I ⟶ᵇ `I
 
   -- `distrib-⊓ : ∀ {P Q R} →
@@ -81,3 +81,49 @@ data _⟶*_ : formula → formula → Set a where
 
 ⊢_ : formula → Set a
 ⊢_ P = P ⟶* `I
+
+infix 5 ⊢_
+
+-- Sub additive properties
+sub-⊕ : ∀ {α β} → ⊢ (`+ α `⊔ `+ β) `⊸ (`+ α `⊕ `+ β)
+sub-⊕ {α} {β} =
+  `⅋-right (`basic `idem) step
+  `basic `medial-⊓ step
+  `⊓-left (`⅋-right (`basic `left)) step
+  `⊓-right (`⅋-right (`basic `right)) step
+  `⊓-left (`equiv `⅋-comm) step
+  `⊓-right (`equiv `⅋-comm) step
+  `⊓-left (`basic `axiom) step
+  `⊓-right (`basic `axiom) step
+  `basic `tidy-⊓ step
+  stop
+
+monoidal-unit :
+         ⊢ `I `⊸ `I `⊓ `I
+monoidal-unit =
+  `⅋-right (`basic `tidy-⊓) step
+  `equiv `⅋-identityʳ step
+  stop
+
+monoidal : ∀ {α β γ δ} →
+         ⊢ (`+ α `⊓ `+ β) `⊗ (`+ γ `⊓ `+ δ) `⊸ ((`+ α `⊗ `+ γ) `⊓ (`+ β `⊗ `+ δ))
+monoidal =
+  `equiv `⅋-assoc step
+  `⅋-right (`equiv `⅋-comm) step
+  `⅋-right (`basic `medial-⊓) step
+  `equiv `⅋-comm step
+  `basic `medial-⊓ step
+  `⊓-left (`⅋-left (`basic `switch)) step
+  `⊓-left (`⅋-left (`⊗-right (`basic `axiom))) step
+  `⊓-left (`⅋-left (`equiv `⊗-identityʳ)) step
+  `⊓-left (`basic `axiom) step
+  `⊓-right (`⅋-left (`basic `switch)) step
+  `⊓-right (`⅋-left (`⊗-right (`basic `axiom))) step
+  `⊓-right (`⅋-left (`equiv `⊗-identityʳ)) step
+  `⊓-right (`basic `axiom) step
+  `basic `tidy-⊓ step
+  stop
+
+--  Don't think this is true?
+-- between : ∀ {α β} → ⊢ (`+ α `⊓ `+ β) `⊸ (`+ α `⊔ `+ β)
+-- between = {!!}
